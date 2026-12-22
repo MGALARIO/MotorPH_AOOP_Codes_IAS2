@@ -6,6 +6,7 @@ import com.motorph.payroll.model.employee.Department;
 import com.motorph.payroll.model.employee.Employee;
 import com.motorph.payroll.model.employee.EmployeeLevel;
 import com.motorph.payroll.model.employee.RankAndFile;
+import com.motorph.payroll.database.IDatabaseConnection;
 import com.motorph.payroll.database.MySQLDatabaseConnection;
 
 import java.sql.*;
@@ -18,13 +19,13 @@ public class EmployeeDAOImpl implements EmployeeDAO {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(EmployeeDAOImpl.class);
 
     
-    private final MySQLDatabaseConnection dbConnection;
+    private final IDatabaseConnection dbConnection;
     
     public EmployeeDAOImpl() {
         this.dbConnection = MySQLDatabaseConnection.getInstance();
     }
     
-    public EmployeeDAOImpl(MySQLDatabaseConnection dbConnection) {
+    public EmployeeDAOImpl(IDatabaseConnection dbConnection) {
         this.dbConnection = dbConnection;
     }
     
@@ -242,7 +243,28 @@ public class EmployeeDAOImpl implements EmployeeDAO {
     
     @Override
     public java.util.Map<String, Object> getProfileData(String employeeId) throws Exception {
-        return dbConnection.getEmployeeData(employeeId);
+        java.util.Map<String, Object> data = new java.util.HashMap<>();
+        String query = "SELECT e.*, jp.position_name, d.department_name FROM employee e " +
+                       "LEFT JOIN job_position jp ON e.position_id = jp.position_id " +
+                       "LEFT JOIN department d ON e.department_id = d.department_id WHERE e.emp_id = ?";
+        try (Connection conn = dbConnection.getNewConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setString(1, employeeId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                data.put("empId", rs.getString("emp_id"));
+                data.put("employeeName", rs.getString("first_name") + " " + rs.getString("last_name"));
+                data.put("employeePosition", rs.getString("position_name"));
+                data.put("department", rs.getString("department_name"));
+                data.put("monthlyRate", rs.getDouble("monthly_rate"));
+                data.put("found", true);
+            } else {
+                data.put("found", false);
+            }
+        } catch (Exception ignored) {
+            data.put("found", false);
+        }
+        return data;
     }
 
     @Override
@@ -532,5 +554,90 @@ public class EmployeeDAOImpl implements EmployeeDAO {
             case "probationary": case "probation": return "Active";
             default:                      return "Active";
         }
+    }
+
+    @Override
+    public java.util.Map<String, String> getFullProfileMap(String employeeId) throws Exception {
+        java.util.Map<String, String> data = new java.util.HashMap<>();
+        String sql = "SELECT e.emp_id, e.first_name, e.last_name, e.birthday, e.gender, e.phone_number, " +
+                     "e.hire_date, e.termination_date, e.supervisor_id, e.marital_status, " +
+                     "jp.position_name, d.department_name, es.status_name, " +
+                     "cp.basic_salary, cp.rice_subsidy, cp.phone_allowance, cp.clothing_allowance, " +
+                     "gov.sss_number, gov.philhealth_number, gov.pagibig_number, gov.tin_number, " +
+                     "sup.first_name as supervisor_first_name, sup.last_name as supervisor_last_name, " +
+                     "addr.street_number, addr.street_name, addr.barangay_name, addr.city, addr.province, addr.post_code " +
+                     "FROM employee e " +
+                     "LEFT JOIN job_position jp ON e.position_id = jp.position_id " +
+                     "LEFT JOIN department d ON e.department_id = d.department_id " +
+                     "LEFT JOIN employment_status es ON e.status_id = es.status_id " +
+                     "LEFT JOIN compensation_package cp ON e.emp_id = cp.emp_id " +
+                     "LEFT JOIN government_id gov ON e.emp_id = gov.emp_id " +
+                     "LEFT JOIN employee sup ON e.supervisor_id = sup.emp_id " +
+                     "LEFT JOIN employee_address ea ON e.emp_id = ea.emp_id " +
+                     "LEFT JOIN address addr ON ea.add_id = addr.add_id " +
+                     "WHERE e.emp_id = ?";
+        try (Connection conn = dbConnection.getNewConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, employeeId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    data.put("gender", getStringOrDefault(rs, "gender", "N/A"));
+                    data.put("marital_status", getStringOrDefault(rs, "marital_status", "N/A"));
+                    data.put("birth_date", getStringOrDefault(rs, "birthday", "N/A"));
+                    data.put("phone_number", getStringOrDefault(rs, "phone_number", "N/A"));
+                    data.put("hire_date", getStringOrDefault(rs, "hire_date", "N/A"));
+                    data.put("status", getStringOrDefault(rs, "status_name", "N/A"));
+                    data.put("position", getStringOrDefault(rs, "position_name", "N/A"));
+                    data.put("department", getStringOrDefault(rs, "department_name", "N/A"));
+
+                    String supervisorFirst = getStringOrDefault(rs, "supervisor_first_name", "");
+                    String supervisorLast = getStringOrDefault(rs, "supervisor_last_name", "");
+                    data.put("supervisor", (!supervisorFirst.isEmpty() && !supervisorLast.isEmpty())
+                        ? supervisorFirst + " " + supervisorLast : "N/A");
+
+                    StringBuilder addr = new StringBuilder();
+                    appendAddrPart(addr, rs.getString("street_number"), " ");
+                    appendAddrPart(addr, rs.getString("street_name"), " ");
+                    appendAddrPart(addr, rs.getString("barangay_name"), ", ");
+                    appendAddrPart(addr, rs.getString("city"), ", ");
+                    appendAddrPart(addr, rs.getString("province"), ", ");
+                    appendAddrPart(addr, rs.getString("post_code"), " ");
+                    data.put("address", addr.length() > 0 ? addr.toString() : "N/A");
+
+                    data.put("tin_number", getStringOrDefault(rs, "tin_number", "N/A"));
+                    data.put("sss_number", getStringOrDefault(rs, "sss_number", "N/A"));
+                    data.put("philhealth_number", getStringOrDefault(rs, "philhealth_number", "N/A"));
+                    data.put("pagibig_number", getStringOrDefault(rs, "pagibig_number", "N/A"));
+
+                    // Raw decimal strings; caller formats for display
+                    data.put("basic_salary", String.valueOf(getDoubleOrZero(rs, "basic_salary")));
+                    data.put("rice_subsidy", String.valueOf(getDoubleOrZero(rs, "rice_subsidy")));
+                    data.put("phone_allowance", String.valueOf(getDoubleOrZero(rs, "phone_allowance")));
+                    data.put("clothing_allowance", String.valueOf(getDoubleOrZero(rs, "clothing_allowance")));
+                }
+            }
+        }
+        return data;
+    }
+
+    private static void appendAddrPart(StringBuilder addr, String part, String separator) {
+        if (part != null && !part.trim().isEmpty()) {
+            if (addr.length() > 0) addr.append(separator);
+            addr.append(part.trim());
+        }
+    }
+
+    private static String getStringOrDefault(ResultSet rs, String column, String defaultVal) {
+        try {
+            String val = rs.getString(column);
+            return (val != null && !val.isEmpty()) ? val : defaultVal;
+        } catch (Exception e) {
+            return defaultVal;
+        }
+    }
+
+    private static double getDoubleOrZero(ResultSet rs, String column) throws SQLException {
+        double v = rs.getDouble(column);
+        return rs.wasNull() ? 0 : v;
     }
 }

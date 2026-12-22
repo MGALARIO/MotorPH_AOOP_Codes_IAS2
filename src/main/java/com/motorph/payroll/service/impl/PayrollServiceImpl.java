@@ -2,7 +2,9 @@ package com.motorph.payroll.service.impl;
 
 import com.motorph.payroll.service.PayrollService;
 import com.motorph.payroll.model.payroll.PayrollSummaryReport;
+import com.motorph.payroll.dao.AttendanceDAO;
 import com.motorph.payroll.dao.PayrollDAO;
+import com.motorph.payroll.dao.impl.AttendanceDAOImpl;
 import com.motorph.payroll.dao.impl.PayrollDAOImpl;
 import com.motorph.payroll.database.IDatabaseConnection;
 import com.motorph.payroll.database.MySQLDatabaseConnection;
@@ -14,25 +16,22 @@ import java.util.*;
 /**
  * Implementation of PayrollService
  * Handles payroll-related business logic; delegates payroll transaction
- * persistence to {@link PayrollDAO} rather than calling
- * {@code IDatabaseConnection} directly. The three attendance-derived
- * methods ({@link #getActualDaysWorked}, {@link #getActualOvertimeHours},
- * {@link #getActualLateMinutes}) intentionally still call
- * {@code IDatabaseConnection} directly &mdash; see the same note in
- * {@code EmployeeServiceImpl} regarding the missing {@code AttendanceDAO}.
+ * persistence to {@link PayrollDAO} and attendance-derived reads
+ * ({@link #getActualDaysWorked}, {@link #getActualOvertimeHours},
+ * {@link #getActualLateMinutes}, holiday work) to {@link AttendanceDAO}.
  */
 public class PayrollServiceImpl implements PayrollService {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PayrollServiceImpl.class);
 
 
     private final PayrollDAO payrollDAO;
+    private final AttendanceDAO attendanceDAO;
     private static final double PHILHEALTH_MAX = 900.0;
     private static final double PAGIBIG_MAX = 100.0;
     private static final double DAYS_PER_MONTH = 30.0;
     private static final double HOURS_PER_DAY = 8.0;
     private static final double OVERTIME_MULTIPLIER = 1.25;
     private static final double SPECIAL_HOLIDAY_PREMIUM = 0.30;
-    private final IDatabaseConnection databaseConnection;
     private final DeductionCalculator deductionCalculator;
 
     public PayrollServiceImpl(IDatabaseConnection databaseConnection) {
@@ -41,8 +40,14 @@ public class PayrollServiceImpl implements PayrollService {
 
     public PayrollServiceImpl(IDatabaseConnection databaseConnection,
                               DeductionCalculator deductionCalculator) {
-        this.databaseConnection = databaseConnection;
+        this(databaseConnection, deductionCalculator, new AttendanceDAOImpl(databaseConnection));
+    }
+
+    public PayrollServiceImpl(IDatabaseConnection databaseConnection,
+                              DeductionCalculator deductionCalculator,
+                              AttendanceDAO attendanceDAO) {
         this.payrollDAO = new PayrollDAOImpl(databaseConnection);
+        this.attendanceDAO = attendanceDAO;
         this.deductionCalculator = Objects.requireNonNull(deductionCalculator);
     }
 
@@ -108,17 +113,17 @@ public class PayrollServiceImpl implements PayrollService {
 
     @Override
     public int getActualDaysWorked(String employeeId, LocalDate startDate, LocalDate endDate) {
-        return databaseConnection.getActualDaysWorked(employeeId, startDate, endDate);
+        return attendanceDAO.getActualDaysWorked(employeeId, startDate, endDate);
     }
 
     @Override
     public double getActualOvertimeHours(String employeeId, LocalDate startDate, LocalDate endDate) {
-        return databaseConnection.getActualOvertimeHours(employeeId, startDate, endDate);
+        return attendanceDAO.getActualOvertimeHours(employeeId, startDate, endDate);
     }
 
     @Override
     public int getActualLateMinutes(String employeeId, LocalDate startDate, LocalDate endDate) {
-        return databaseConnection.getActualLateMinutes(employeeId, startDate, endDate);
+        return attendanceDAO.getActualLateMinutes(employeeId, startDate, endDate);
     }
 
     @Override
@@ -169,7 +174,7 @@ public class PayrollServiceImpl implements PayrollService {
 
         Set<LocalDate> workedHolidayDates = new HashSet<>();
         for (Map<String, Object> attendance
-                : databaseConnection.getHolidayWorkAttendance(employeeId, startDate, endDate)) {
+                : attendanceDAO.getHolidayWorkAttendance(employeeId, startDate, endDate)) {
             if (Boolean.TRUE.equals(attendance.get("isWorked"))
                     || numberValue(attendance.get("hoursWorked")) > 0) {
                 LocalDate date = localDateValue(attendance.get("holidayDate"));
@@ -180,7 +185,7 @@ public class PayrollServiceImpl implements PayrollService {
         }
 
         double additionalHolidayPay = 0.0;
-        for (Map<String, Object> holiday : databaseConnection.getHolidaysInPeriod(startDate, endDate)) {
+        for (Map<String, Object> holiday : attendanceDAO.getHolidaysInPeriod(startDate, endDate)) {
             LocalDate date = localDateValue(holiday.get("holidayDate"));
             String type = String.valueOf(holiday.getOrDefault("holidayType", ""));
             boolean worked = date != null && workedHolidayDates.contains(date);

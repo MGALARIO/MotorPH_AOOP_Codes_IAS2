@@ -49,12 +49,16 @@ public class ReportService {
             // Safely handle dates
             Object startDateObj = payslipData.get("periodStartDate");
             Object endDateObj   = payslipData.get("periodEndDate");
-            if (startDateObj instanceof java.sql.Date) {
+            if (startDateObj instanceof LocalDate) {
+                params.put("periodStart", ((LocalDate) startDateObj).format(DATE_FMT));
+            } else if (startDateObj instanceof java.sql.Date) {
                 params.put("periodStart", ((java.sql.Date) startDateObj).toLocalDate().format(DATE_FMT));
             } else {
                 params.put("periodStart", startDateObj != null ? startDateObj.toString() : "N/A");
             }
-            if (endDateObj instanceof java.sql.Date) {
+            if (endDateObj instanceof LocalDate) {
+                params.put("periodEnd", ((LocalDate) endDateObj).format(DATE_FMT));
+            } else if (endDateObj instanceof java.sql.Date) {
                 params.put("periodEnd", ((java.sql.Date) endDateObj).toLocalDate().format(DATE_FMT));
             } else {
                 params.put("periodEnd", endDateObj != null ? endDateObj.toString() : "N/A");

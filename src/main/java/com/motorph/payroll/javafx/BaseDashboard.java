@@ -89,8 +89,16 @@ public abstract class BaseDashboard {
 
     protected final User currentUser;
     protected Stage stage;
-    protected final MySQLDatabaseConnection db = MySQLDatabaseConnection.getInstance();
+    protected final com.motorph.payroll.database.IDatabaseConnection db = MySQLDatabaseConnection.getInstance();
     private final PayrollService payrollService = new PayrollServiceImpl(db);
+    private final com.motorph.payroll.dao.AttendanceDAO attendanceDAO =
+        new com.motorph.payroll.dao.impl.AttendanceDAOImpl(db);
+    private final com.motorph.payroll.dao.PayrollDAO payrollDAO =
+        new com.motorph.payroll.dao.impl.PayrollDAOImpl(db);
+    private final com.motorph.payroll.database.SchemaMigrator schemaMigrator =
+        new com.motorph.payroll.database.SchemaMigrator(db);
+    private final com.motorph.payroll.dao.EmployeeDAO employeeDAO =
+        new com.motorph.payroll.dao.impl.EmployeeDAOImpl(db);
 
     // Employee dashboard navigation references (for embedded content switching)
     private StackPane employeeContentArea;
@@ -587,7 +595,7 @@ public abstract class BaseDashboard {
      * Combined Attendance view with two tabs: Clock In/Out and My Timecard.
      */
     private VBox createCombinedAttendanceView() {
-        db.ensureAttendanceUniqueConstraint();
+        schemaMigrator.ensureAttendanceUniqueConstraint();
 
         VBox page = new VBox(16);
         page.setPadding(new Insets(25));
@@ -852,7 +860,7 @@ public abstract class BaseDashboard {
 
         String empId = currentUser.getEmployeeId();
         LocalDate today = LocalDate.now();
-        List<Map<String, Object>> dbHistory = db.getAttendanceHistory(empId, 30);
+        List<Map<String, Object>> dbHistory = attendanceDAO.getAttendanceHistory(empId, 30);
         for (Map<String, Object> row : dbHistory) {
             try {
                 historyTable.getItems().add(attendanceDbRowToDisplay(row));
@@ -879,18 +887,18 @@ public abstract class BaseDashboard {
         final LocalTime STD_START     = LocalTime.of(8, 0, 0);
 
         for (Map<String, Object> row : dbHistory) {
-            java.sql.Date rowSqlDate = (java.sql.Date) row.get("date");
-            if (rowSqlDate == null || !rowSqlDate.toLocalDate().equals(today)) continue;
+            LocalDate rowSqlDate = (LocalDate) row.get("date");
+            if (rowSqlDate == null || !rowSqlDate.equals(today)) continue;
 
-            java.sql.Time dbIn         = (java.sql.Time) row.get("time_in");
-            java.sql.Time dbOut        = (java.sql.Time) row.get("time_out");
-            java.sql.Time dbLunchStart = (java.sql.Time) row.get("break_out");
-            java.sql.Time dbLunchEnd   = (java.sql.Time) row.get("break_in");
-            java.sql.Time dbOverbreak  = (java.sql.Time) row.get("over_break");
+            LocalTime dbIn         = (LocalTime) row.get("time_in");
+            LocalTime dbOut        = (LocalTime) row.get("time_out");
+            LocalTime dbLunchStart = (LocalTime) row.get("break_out");
+            LocalTime dbLunchEnd   = (LocalTime) row.get("break_in");
+            LocalTime dbOverbreak  = (LocalTime) row.get("over_break");
 
             final DateTimeFormatter R12H = DateTimeFormatter.ofPattern("hh:mm:ss a");
             if (dbIn != null) {
-                clockInTime[0] = dbIn.toLocalTime();
+                clockInTime[0] = dbIn;
                 isClockedIn[0] = true;
                 clockInRecord.setText(clockInTime[0].format(R12H));
                 clockInBtn.setDisable(true);
@@ -901,14 +909,14 @@ public abstract class BaseDashboard {
                 statusLabel.setTextFill(Color.web(isLate ? "#dc3545" : "#28a745"));
             }
             if (dbLunchStart != null) {
-                lunchStartTime[0] = dbLunchStart.toLocalTime();
+                lunchStartTime[0] = dbLunchStart;
                 lunchStartRecord.setText(lunchStartTime[0].format(R12H));
             }
             if (dbLunchEnd != null) {
-                lunchEndTime[0] = dbLunchEnd.toLocalTime();
+                lunchEndTime[0] = dbLunchEnd;
                 lunchEndRecord.setText(lunchEndTime[0].format(R12H));
                 if (dbOverbreak != null) {
-                    Duration ob = Duration.between(LocalTime.MIDNIGHT, dbOverbreak.toLocalTime());
+                    Duration ob = Duration.between(LocalTime.MIDNIGHT, dbOverbreak);
                     overbreakDuration[0] = ob;
                     if (ob.toMinutes() > 0) {
                         overbreakRecord.setText(String.format("%02d:%02d:%02d",
@@ -917,7 +925,7 @@ public abstract class BaseDashboard {
                 }
             }
             if (dbOut != null) {
-                clockOutTime[0] = dbOut.toLocalTime();
+                clockOutTime[0] = dbOut;
                 clockOutRecord.setText(clockOutTime[0].format(R12H));
                 clockOutBtn.setDisable(true);
                 lunchBtn.setDisable(true);
@@ -1004,7 +1012,7 @@ public abstract class BaseDashboard {
             clockOutBtn.setDisable(false);
             lunchBtn.setDisable(false);
 
-            db.saveAttendanceRecord(empId, today, clockInTime[0], null, null, null, null);
+            attendanceDAO.saveAttendanceRecord(empId, today, clockInTime[0], null, null, null, null);
 
             boolean updated = false;
             for (int i = 0; i < historyTable.getItems().size(); i++) {
@@ -1046,7 +1054,7 @@ public abstract class BaseDashboard {
                 lunchTimerLabel.setText("🍽 LUNCH STARTED — 60:00 remaining");
                 lunchTimerLabel.setTextFill(Color.web("#17a2b8"));
 
-                db.saveAttendanceRecord(empId, today, clockInTime[0], null, lunchStartTime[0], null, null);
+                attendanceDAO.saveAttendanceRecord(empId, today, clockInTime[0], null, lunchStartTime[0], null, null);
                 showAlert("Lunch Break", "Lunch break started at " + timeStr +
                     "\n\nNote: 1 hour limit. Excess will be tagged as overbreak.");
             } else {
@@ -1085,7 +1093,7 @@ public abstract class BaseDashboard {
                 clockOutBtn.setDisable(false);
 
                 LocalTime obTime = ob.toMinutes() > 0 ? LocalTime.MIDNIGHT.plusMinutes(ob.toMinutes()) : null;
-                db.saveAttendanceRecord(empId, today, clockInTime[0], null, lunchStartTime[0], lunchEndTime[0], obTime);
+                attendanceDAO.saveAttendanceRecord(empId, today, clockInTime[0], null, lunchStartTime[0], lunchEndTime[0], obTime);
 
                 String lunchStr = String.format("%02d:%02d", actualLunchMin / 60, actualLunchMin % 60);
                 for (int i = 0; i < historyTable.getItems().size(); i++) {
@@ -1142,7 +1150,7 @@ public abstract class BaseDashboard {
 
             Duration ob      = overbreakDuration[0];
             LocalTime obTime = ob.toMinutes() > 0 ? LocalTime.MIDNIGHT.plusMinutes(ob.toMinutes()) : null;
-            db.saveAttendanceRecord(empId, today,
+            attendanceDAO.saveAttendanceRecord(empId, today,
                 clockInTime[0], clockOutTime[0], lunchStartTime[0], lunchEndTime[0], obTime);
 
             addTransactionToHistory("Clocked Out");
@@ -2184,12 +2192,12 @@ public abstract class BaseDashboard {
                 // Format the display using period dates - maintain original format
                 Object startDateObj = latestPayslip.get("periodStartDate");
                 
-                if (startDateObj instanceof java.sql.Date) {
-                    java.sql.Date startDate = (java.sql.Date) startDateObj;
+                if (startDateObj instanceof LocalDate) {
+                    LocalDate startDate = (LocalDate) startDateObj;
                     
                     // Format like original hardcoded version: "Jan 2025"
                     DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM yyyy");
-                    String display = startDate.toLocalDate().format(fmt);
+                    String display = startDate.format(fmt);
                     String status = "Available";
                     
                     return new String[]{display, status};
@@ -2404,10 +2412,10 @@ public abstract class BaseDashboard {
                         } else {
                             try {
                                 // Parse the timestamp and format it nicely
-                                java.sql.Timestamp ts = java.sql.Timestamp.valueOf(item);
+                                java.time.LocalDateTime ts = java.time.LocalDateTime.parse(item.replace(' ', 'T'));
                                 java.time.format.DateTimeFormatter formatter = 
                                     java.time.format.DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm");
-                                String formatted = ts.toLocalDateTime().format(formatter);
+                                String formatted = ts.format(formatter);
                                 setText(formatted);
                                 setStyle("-fx-alignment: CENTER; -fx-font-size: 12px;");
                             } catch (Exception e) {
@@ -4128,7 +4136,7 @@ for (int i = 0; i < cols.length; i++) {
     private void openAttendanceView() {
         try {
             // Ensure the DB table has the unique key and extra columns
-            db.ensureAttendanceUniqueConstraint();
+            schemaMigrator.ensureAttendanceUniqueConstraint();
 
             // No owner / modality: required so Windows enables the minimize button
             Stage attendanceStage = new Stage();
@@ -4357,7 +4365,7 @@ for (int i = 0; i < cols.length; i++) {
 
             String empId = currentUser.getEmployeeId();
             LocalDate today = LocalDate.now();
-            List<Map<String, Object>> dbHistory = db.getAttendanceHistory(empId, 30);
+            List<Map<String, Object>> dbHistory = attendanceDAO.getAttendanceHistory(empId, 30);
             for (Map<String, Object> row : dbHistory) {
                 try {
                     historyTable.getItems().add(attendanceDbRowToDisplay(row));
@@ -4386,18 +4394,18 @@ for (int i = 0; i < cols.length; i++) {
             final LocalTime STD_START     = LocalTime.of(8, 0, 0);
 
             for (Map<String, Object> row : dbHistory) {
-                java.sql.Date rowSqlDate = (java.sql.Date) row.get("date");
-                if (rowSqlDate == null || !rowSqlDate.toLocalDate().equals(today)) continue;
+                LocalDate rowSqlDate = (LocalDate) row.get("date");
+                if (rowSqlDate == null || !rowSqlDate.equals(today)) continue;
 
-                java.sql.Time dbIn         = (java.sql.Time) row.get("time_in");
-                java.sql.Time dbOut        = (java.sql.Time) row.get("time_out");
-                java.sql.Time dbLunchStart = (java.sql.Time) row.get("break_out");
-                java.sql.Time dbLunchEnd   = (java.sql.Time) row.get("break_in");
-                java.sql.Time dbOverbreak  = (java.sql.Time) row.get("over_break");
+                LocalTime dbIn         = (LocalTime) row.get("time_in");
+                LocalTime dbOut        = (LocalTime) row.get("time_out");
+                LocalTime dbLunchStart = (LocalTime) row.get("break_out");
+                LocalTime dbLunchEnd   = (LocalTime) row.get("break_in");
+                LocalTime dbOverbreak  = (LocalTime) row.get("over_break");
 
                 final DateTimeFormatter R12H = DateTimeFormatter.ofPattern("hh:mm:ss a");
                 if (dbIn != null) {
-                    clockInTime[0] = dbIn.toLocalTime();
+                    clockInTime[0] = dbIn;
                     isClockedIn[0] = true;
                     clockInRecord.setText(clockInTime[0].format(R12H));
                     clockInBtn.setDisable(true);
@@ -4408,14 +4416,14 @@ for (int i = 0; i < cols.length; i++) {
                     statusLabel.setTextFill(Color.web(isLate ? "#dc3545" : "#28a745"));
                 }
                 if (dbLunchStart != null) {
-                    lunchStartTime[0] = dbLunchStart.toLocalTime();
+                    lunchStartTime[0] = dbLunchStart;
                     lunchStartRecord.setText(lunchStartTime[0].format(R12H));
                 }
                 if (dbLunchEnd != null) {
-                    lunchEndTime[0] = dbLunchEnd.toLocalTime();
+                    lunchEndTime[0] = dbLunchEnd;
                     lunchEndRecord.setText(lunchEndTime[0].format(R12H));
                     if (dbOverbreak != null) {
-                        Duration ob = Duration.between(LocalTime.MIDNIGHT, dbOverbreak.toLocalTime());
+                        Duration ob = Duration.between(LocalTime.MIDNIGHT, dbOverbreak);
                         overbreakDuration[0] = ob;
                         if (ob.toMinutes() > 0) {
                             overbreakRecord.setText(String.format("%02d:%02d:%02d",
@@ -4424,7 +4432,7 @@ for (int i = 0; i < cols.length; i++) {
                     }
                 }
                 if (dbOut != null) {
-                    clockOutTime[0] = dbOut.toLocalTime();
+                    clockOutTime[0] = dbOut;
                     clockOutRecord.setText(clockOutTime[0].format(R12H));
                     clockOutBtn.setDisable(true);
                     lunchBtn.setDisable(true);
@@ -4517,7 +4525,7 @@ for (int i = 0; i < cols.length; i++) {
                 clockOutBtn.setDisable(false);
                 lunchBtn.setDisable(false);
 
-                db.saveAttendanceRecord(empId, today, clockInTime[0], null, null, null, null);
+                attendanceDAO.saveAttendanceRecord(empId, today, clockInTime[0], null, null, null, null);
 
                 // Update or insert the today row in the history table
                 // [0]date [1]in [2]lunch [3]out [4]net [5]ot [6]late [7]ob [8]status [9]rawDate
@@ -4561,7 +4569,7 @@ for (int i = 0; i < cols.length; i++) {
                     lunchTimerLabel.setText("🍽 LUNCH STARTED — 60:00 remaining");
                     lunchTimerLabel.setTextFill(Color.web("#17a2b8"));
 
-                    db.saveAttendanceRecord(empId, today, clockInTime[0], null, lunchStartTime[0], null, null);
+                    attendanceDAO.saveAttendanceRecord(empId, today, clockInTime[0], null, lunchStartTime[0], null, null);
                     showAlert("Lunch Break", "Lunch break started at " + timeStr +
                         "\n\nNote: 1 hour limit. Excess will be tagged as overbreak.");
                 } else {
@@ -4600,7 +4608,7 @@ for (int i = 0; i < cols.length; i++) {
                     clockOutBtn.setDisable(false);
 
                     LocalTime obTime = ob.toMinutes() > 0 ? LocalTime.MIDNIGHT.plusMinutes(ob.toMinutes()) : null;
-                    db.saveAttendanceRecord(empId, today, clockInTime[0], null, lunchStartTime[0], lunchEndTime[0], obTime);
+                    attendanceDAO.saveAttendanceRecord(empId, today, clockInTime[0], null, lunchStartTime[0], lunchEndTime[0], obTime);
 
                     // Update lunch column in today's row: index [2], raw date now at [9]
                     String lunchStr = String.format("%02d:%02d", actualLunchMin / 60, actualLunchMin % 60);
@@ -4661,7 +4669,7 @@ for (int i = 0; i < cols.length; i++) {
 
                 Duration ob      = overbreakDuration[0];
                 LocalTime obTime = ob.toMinutes() > 0 ? LocalTime.MIDNIGHT.plusMinutes(ob.toMinutes()) : null;
-                db.saveAttendanceRecord(empId, today,
+                attendanceDAO.saveAttendanceRecord(empId, today,
                     clockInTime[0], clockOutTime[0], lunchStartTime[0], lunchEndTime[0], obTime);
 
                 addTransactionToHistory("Clocked Out");
@@ -4753,26 +4761,26 @@ for (int i = 0; i < cols.length; i++) {
         final LocalTime STD_START     = LocalTime.of(8, 0, 0);
         final DateTimeFormatter TIME_12H = DateTimeFormatter.ofPattern("hh:mm:ss a");
 
-        java.sql.Date sqlDate       = (java.sql.Date) row.get("date");
-        java.sql.Time sqlIn         = (java.sql.Time) row.get("time_in");
-        java.sql.Time sqlOut        = (java.sql.Time) row.get("time_out");
-        java.sql.Time sqlLunchStart = (java.sql.Time) row.get("break_out");
-        java.sql.Time sqlLunchEnd   = (java.sql.Time) row.get("break_in");
-        java.sql.Time sqlOb         = (java.sql.Time) row.get("over_break");
+        LocalDate sqlDate       = (LocalDate) row.get("date");
+        LocalTime sqlIn         = (LocalTime) row.get("time_in");
+        LocalTime sqlOut        = (LocalTime) row.get("time_out");
+        LocalTime sqlLunchStart = (LocalTime) row.get("break_out");
+        LocalTime sqlLunchEnd   = (LocalTime) row.get("break_in");
+        LocalTime sqlOb         = (LocalTime) row.get("over_break");
 
-        String rawDate  = sqlDate != null ? sqlDate.toLocalDate().toString() : "";
+        String rawDate  = sqlDate != null ? sqlDate.toString() : "";
         String dispDate = sqlDate != null
-            ? sqlDate.toLocalDate().format(DateTimeFormatter.ofPattern("MMMM d, yyyy")) : "--";
+            ? sqlDate.format(DateTimeFormatter.ofPattern("MMMM d, yyyy")) : "--";
 
         // Clock-in / clock-out displayed in 12-hour format with seconds
-        String inStr  = sqlIn  != null ? sqlIn.toLocalTime().format(TIME_12H)  : "--";
-        String outStr = sqlOut != null ? sqlOut.toLocalTime().format(TIME_12H) : "--";
+        String inStr  = sqlIn  != null ? sqlIn.format(TIME_12H)  : "--";
+        String outStr = sqlOut != null ? sqlOut.format(TIME_12H) : "--";
 
         // Actual lunch duration (guard against legacy rows where break times are reversed)
         long   actualLunchMin = 0L;
         String lunchStr       = "--";
         if (sqlLunchStart != null && sqlLunchEnd != null) {
-            long raw = Duration.between(sqlLunchStart.toLocalTime(), sqlLunchEnd.toLocalTime()).toMinutes();
+            long raw = Duration.between(sqlLunchStart, sqlLunchEnd).toMinutes();
             actualLunchMin = Math.max(0L, raw); // clamp: reversed legacy data must not produce negative display
             if (actualLunchMin > 0) {
                 lunchStr = String.format("%02d:%02d", actualLunchMin / 60, actualLunchMin % 60);
@@ -4782,7 +4790,7 @@ for (int i = 0; i < cols.length; i++) {
         // Overbreak duration: HH:MM:SS
         String obStr = "--";
         if (sqlOb != null) {
-            LocalTime obTime = sqlOb.toLocalTime();
+            LocalTime obTime = sqlOb;
             if (!obTime.equals(LocalTime.MIDNIGHT)) {
                 Duration ob = Duration.between(LocalTime.MIDNIGHT, obTime);
                 obStr = String.format("%02d:%02d:%02d", ob.toHours(), ob.toMinutesPart(), ob.toSecondsPart());
@@ -4792,7 +4800,7 @@ for (int i = 0; i < cols.length; i++) {
         // Late duration: HH:MM:SS (how far past 08:00:00 the employee clocked in)
         String lateStr = "--";
         if (sqlIn != null) {
-            LocalTime inTime = sqlIn.toLocalTime();
+            LocalTime inTime = sqlIn;
             if (inTime.isAfter(STD_START)) {
                 Duration lateDur = Duration.between(STD_START, inTime);
                 lateStr = String.format("%02d:%02d:%02d",
@@ -4806,7 +4814,7 @@ for (int i = 0; i < cols.length; i++) {
         String status = "--";
 
         if (sqlIn != null && sqlOut != null) {
-            Duration gross          = Duration.between(sqlIn.toLocalTime(), sqlOut.toLocalTime());
+            Duration gross          = Duration.between(sqlIn, sqlOut);
             long     effectiveLunch = Math.max(actualLunchMin, STD_LUNCH_MIN);
             Duration net            = gross.minusMinutes(effectiveLunch);
             if (net.isNegative()) net = Duration.ZERO;
@@ -4819,7 +4827,7 @@ for (int i = 0; i < cols.length; i++) {
             netStr = String.format("%02d:%02d", netH, netM);
             otStr  = otHours > 0.001 ? String.format("%.2f", otHours) : "--";
 
-            boolean isLate = sqlIn.toLocalTime().isAfter(STD_START);
+            boolean isLate = sqlIn.isAfter(STD_START);
             boolean isOT   = otHours > 0.001;
 
             if      (isLate && isOT) status = "Late + Overtime";
@@ -4828,7 +4836,7 @@ for (int i = 0; i < cols.length; i++) {
             else                     status = "Complete";
 
         } else if (sqlIn != null) {
-            boolean isLate = sqlIn.toLocalTime().isAfter(STD_START);
+            boolean isLate = sqlIn.isAfter(STD_START);
             status = isLate ? "Late (In Progress)" : "In Progress";
         }
 
@@ -4877,10 +4885,10 @@ for (int i = 0; i < cols.length; i++) {
 
         // Pre-load any existing note from DB
         try {
-            List<Map<String, Object>> rows = db.getAttendanceHistory(empId, 60);
+            List<Map<String, Object>> rows = attendanceDAO.getAttendanceHistory(empId, 60);
             for (Map<String, Object> r : rows) {
-                java.sql.Date d = (java.sql.Date) r.get("date");
-                if (d != null && d.toLocalDate().equals(date)) {
+                LocalDate d = (LocalDate) r.get("date");
+                if (d != null && d.equals(date)) {
                     String existing = (String) r.get("notes");
                     if (existing != null && !existing.isBlank()) {
                         noteArea.setText(existing);
@@ -4905,7 +4913,7 @@ for (int i = 0; i < cols.length; i++) {
                 showAlert("Validation", "Please enter a note before saving.");
                 return;
             }
-            boolean ok = db.saveAttendanceNote(empId, date, text);
+            boolean ok = attendanceDAO.saveAttendanceNote(empId, date, text);
             if (ok) {
                 showAlert("Saved", "Note saved successfully.");
                 noteStage.close();
@@ -6914,118 +6922,20 @@ for (int i = 0; i < cols.length; i++) {
     }
     
     private java.util.Map<String, String> fetchEmployeeProfileData(String employeeId) {
-        java.util.Map<String, String> data = new java.util.HashMap<>();
-        String sql = "SELECT e.emp_id, e.first_name, e.last_name, e.birthday, e.gender, e.phone_number, " +
-                     "e.hire_date, e.termination_date, e.supervisor_id, e.marital_status, " +
-                     "jp.position_name, d.department_name, es.status_name, " +
-                     "cp.basic_salary, cp.rice_subsidy, cp.phone_allowance, cp.clothing_allowance, " +
-                     "gov.sss_number, gov.philhealth_number, gov.pagibig_number, gov.tin_number, " +
-                     "sup.first_name as supervisor_first_name, sup.last_name as supervisor_last_name, " +
-                     "addr.street_number, addr.street_name, addr.barangay_name, addr.city, addr.province, addr.post_code " +
-                     "FROM employee e " +
-                     "LEFT JOIN job_position jp ON e.position_id = jp.position_id " +
-                     "LEFT JOIN department d ON e.department_id = d.department_id " +
-                     "LEFT JOIN employment_status es ON e.status_id = es.status_id " +
-                     "LEFT JOIN compensation_package cp ON e.emp_id = cp.emp_id " +
-                     "LEFT JOIN government_id gov ON e.emp_id = gov.emp_id " +
-                     "LEFT JOIN employee sup ON e.supervisor_id = sup.emp_id " +
-                     "LEFT JOIN employee_address ea ON e.emp_id = ea.emp_id " +
-                     "LEFT JOIN address addr ON ea.add_id = addr.add_id " +
-                     "WHERE e.emp_id = ?";
-        try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getConnection();
-             java.sql.PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, employeeId);
-            try (java.sql.ResultSet rs = stmt.executeQuery()) {
-            if (rs.next()) {
-                data.put("gender", getStringOrDefault(rs, "gender", "N/A"));
-                data.put("marital_status", getStringOrDefault(rs, "marital_status", "N/A"));
-                data.put("birth_date", getStringOrDefault(rs, "birthday", "N/A"));
-                data.put("phone_number", getStringOrDefault(rs, "phone_number", "N/A"));
-                data.put("hire_date", getStringOrDefault(rs, "hire_date", "N/A"));
-                data.put("status", getStringOrDefault(rs, "status_name", "N/A")); // status_name comes from employment_status lookup table
-                
-                // Position and Department
-                data.put("position", getStringOrDefault(rs, "position_name", "N/A"));
-                data.put("department", getStringOrDefault(rs, "department_name", "N/A"));
-                
-                // Supervisor name
-                String supervisorFirst = getStringOrDefault(rs, "supervisor_first_name", "");
-                String supervisorLast = getStringOrDefault(rs, "supervisor_last_name", "");
-                if (!supervisorFirst.isEmpty() && !supervisorLast.isEmpty()) {
-                    data.put("supervisor", supervisorFirst + " " + supervisorLast);
-                } else {
-                    data.put("supervisor", "N/A");
-                }
-                
-                // Address - build from joined address columns
-                StringBuilder addr = new StringBuilder();
-                String streetNumber = rs.getString("street_number");
-                String streetName = rs.getString("street_name");
-                String barangay = rs.getString("barangay_name");
-                String city = rs.getString("city");
-                String province = rs.getString("province");
-                String postCode = rs.getString("post_code");
-                
-                if (streetNumber != null && !streetNumber.trim().isEmpty()) {
-                    addr.append(streetNumber.trim());
-                }
-                if (streetName != null && !streetName.trim().isEmpty()) {
-                    if (addr.length() > 0) addr.append(" ");
-                    addr.append(streetName.trim());
-                }
-                if (barangay != null && !barangay.trim().isEmpty()) {
-                    if (addr.length() > 0) addr.append(", ");
-                    addr.append(barangay.trim());
-                }
-                if (city != null && !city.trim().isEmpty()) {
-                    if (addr.length() > 0) addr.append(", ");
-                    addr.append(city.trim());
-                }
-                if (province != null && !province.trim().isEmpty()) {
-                    if (addr.length() > 0) addr.append(", ");
-                    addr.append(province.trim());
-                }
-                if (postCode != null && !postCode.trim().isEmpty()) {
-                    if (addr.length() > 0) addr.append(" ");
-                    addr.append(postCode.trim());
-                }
-                data.put("address", addr.length() > 0 ? addr.toString() : "N/A");
-                
-                // Government IDs from joined table
-                data.put("tin_number", getStringOrDefault(rs, "tin_number", "N/A"));
-                data.put("sss_number", getStringOrDefault(rs, "sss_number", "N/A"));
-                data.put("philhealth_number", getStringOrDefault(rs, "philhealth_number", "N/A"));
-                data.put("pagibig_number", getStringOrDefault(rs, "pagibig_number", "N/A"));
-                
-                // Salary from joined table - handle null values
-                double basicSalary = rs.getDouble("basic_salary");
-                if (rs.wasNull()) basicSalary = 0;
-                double riceSubsidy = rs.getDouble("rice_subsidy");
-                if (rs.wasNull()) riceSubsidy = 0;
-                double phoneAllowance = rs.getDouble("phone_allowance");
-                if (rs.wasNull()) phoneAllowance = 0;
-                double clothingAllowance = rs.getDouble("clothing_allowance");
-                if (rs.wasNull()) clothingAllowance = 0;
-                
-                data.put("basic_salary", formatCurrency(basicSalary));
-                data.put("rice_subsidy", formatCurrency(riceSubsidy));
-                data.put("phone_allowance", formatCurrency(phoneAllowance));
-                data.put("clothing_allowance", formatCurrency(clothingAllowance));
-                
-            }
-        }} catch (Exception e) {
-            log.error("Error fetching employee profile: " + e.getMessage());
-        }
-        return data;
-    }
-    
-    
-    protected String getStringOrDefault(java.sql.ResultSet rs, String column, String defaultVal) {
         try {
-            String val = rs.getString(column);
-            return (val != null && !val.isEmpty()) ? val : defaultVal;
+            java.util.Map<String, String> data = employeeDAO.getFullProfileMap(employeeId);
+            // Format raw salary values for display
+            for (String key : new String[]{"basic_salary", "rice_subsidy", "phone_allowance", "clothing_allowance"}) {
+                String v = data.get(key);
+                if (v != null && !v.isEmpty()) {
+                    try { data.put(key, formatCurrency(Double.parseDouble(v))); }
+                    catch (NumberFormatException ignored) { /* keep raw */ }
+                }
+            }
+            return data;
         } catch (Exception e) {
-            return defaultVal;
+            log.error("Error fetching employee profile: " + e.getMessage());
+            return new java.util.HashMap<>();
         }
     }
     
@@ -9273,9 +9183,6 @@ for (int i = 0; i < cols.length; i++) {
         return DashboardDataService.getItTicketCounts();
     }
 
-    protected void ensureItTicketTable(java.sql.Connection conn) throws Exception {
-        DashboardDataService.ensureItTicketTable(conn);
-    }
 
     /**
      * IT Help Desk: full ticket management view for IT staff.
@@ -9559,9 +9466,9 @@ for (int i = 0; i < cols.length; i++) {
         backBtn.setOnAction(e -> navigateInCurrentTab(createDashboardContent()));
 
         boolean dbOk = testDbConnection();
-        Runtime rt   = Runtime.getRuntime();
-        long usedMb  = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
-        long maxMb   = rt.maxMemory() / (1024 * 1024);
+        long[] heap  = com.motorph.payroll.service.SystemMonitorService.getHeapUsageMb();
+        long usedMb  = heap[0];
+        long maxMb   = heap[1];
         int[] tc     = getItTicketCounts();
 
         VBox dbCard     = createSysMetricCard("Database Connection",
@@ -9699,14 +9606,7 @@ for (int i = 0; i < cols.length; i++) {
             new Thread(() -> {
                 int done = 0;
                 for (String[] row : snapshot) {
-                    try (java.sql.Connection c =
-                            MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                        if (c != null)
-                            try (java.sql.Statement _st7 = c.createStatement()) { _st7.execute("ANALYZE TABLE `" + row[0] + "`"); }
-                        done++;
-                    } catch (Exception ex) {
-                        log.error("Analyze error on " + row[0] + ": " + ex.getMessage());
-                    }
+                    if (DashboardDataService.analyzeTable(row[0])) done++;
                 }
                 final int finalDone = done;
                 Platform.runLater(() -> {
@@ -9732,32 +9632,16 @@ for (int i = 0; i < cols.length; i++) {
         new Thread(() -> {
             java.util.List<String[]> rows = new java.util.ArrayList<>();
             long totalRows = 0, totalSize = 0;
-            try (java.sql.Connection c =
-                    MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                if (c != null) {
-                    try (java.sql.PreparedStatement _p = c.prepareStatement(
-                        "SELECT TABLE_NAME, ENGINE, " +
-                        "COALESCE(TABLE_ROWS,0) AS tbl_rows, " +
-                        "COALESCE(DATA_LENGTH+INDEX_LENGTH,0) AS tbl_size " +
-                        "FROM INFORMATION_SCHEMA.TABLES " +
-                        "WHERE TABLE_SCHEMA = DATABASE() " +
-                        "ORDER BY TABLE_NAME");
-                         java.sql.ResultSet rs = _p.executeQuery()) {
-                    while (rs.next()) {
-                        long r = rs.getLong("tbl_rows");
-                        long s = rs.getLong("tbl_size");
-                        totalRows += r; totalSize += s;
-                        rows.add(new String[]{
-                            rs.getString("TABLE_NAME"),
-                            rs.getString("ENGINE") != null ? rs.getString("ENGINE") : "\u2014",
-                            String.format("%,d", r),
-                            formatDbBytes(s)
-                        });
-                    }
-                    }
-                }
-            } catch (Exception ex) {
-                log.error("DB Admin loader error: " + ex.getMessage());
+            for (String[] t : DashboardDataService.getDbTableStats()) {
+                long r = Long.parseLong(t[2]);
+                long s = Long.parseLong(t[3]);
+                totalRows += r; totalSize += s;
+                rows.add(new String[]{
+                    t[0],
+                    t[1],
+                    String.format("%,d", r),
+                    formatDbBytes(s)
+                });
             }
             final java.util.List<String[]> fr = rows;
             final long fRows = totalRows, fSize = totalSize;
@@ -9777,25 +9661,7 @@ for (int i = 0; i < cols.length; i++) {
         Platform.runLater(() ->
             statusLbl.setText("Running " + op + " on `" + tableName + "`..."));
         new Thread(() -> {
-            String result = "OK";
-            boolean validOp = "ANALYZE".equals(op) || "OPTIMIZE".equals(op) ||
-                              "CHECK".equals(op) || "REPAIR".equals(op);
-            boolean validTable = tableName != null &&
-                                 tableName.matches("[a-zA-Z_][a-zA-Z0-9_]*");
-            try (java.sql.Connection c =
-                    MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                if (c != null && validOp && validTable) {
-                    try (java.sql.Statement _st901 = c.createStatement();
-             java.sql.ResultSet rs = _st901.executeQuery(op + " TABLE `" + tableName + "`")) {
-                    if (rs.next()) {
-                        String msg = rs.getString("Msg_text");
-                        if (msg != null) result = msg;
-                    }
-                }}
-            } catch (Exception ex) {
-                result = "Error: " + ex.getMessage();
-            }
-            final String finalResult = result;
+            final String finalResult = DashboardDataService.runDbTableOp(op, tableName);
             Platform.runLater(() ->
                 statusLbl.setText(op + " `" + tableName + "`: " + finalResult));
         }, "db-table-op").start();
@@ -9834,29 +9700,8 @@ for (int i = 0; i < cols.length; i++) {
         return layout;
     }
 
-    protected void ensureUserCredentialsTable(java.sql.Connection conn) throws Exception {
-        try (java.sql.Statement _st8 = conn.createStatement()) { _st8.executeUpdate(
-            "CREATE TABLE IF NOT EXISTS user_credentials (" +
-            "  emp_id         VARCHAR(20)  PRIMARY KEY," +
-            "  password       VARCHAR(200) NOT NULL DEFAULT 'Password@123'," +
-            "  account_status VARCHAR(20)  NOT NULL DEFAULT 'Active'," +
-            "  created_by     VARCHAR(100)," +
-            "  created_at     DATETIME DEFAULT CURRENT_TIMESTAMP," +
-            "  last_reset     DATETIME," +
-            "  reset_by       VARCHAR(100)" +
-            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
-    }
 
     /** Creates system_audit_log table if it does not yet exist. */
-    protected void ensureSystemAuditLogTable(java.sql.Connection conn) throws Exception {
-        try (java.sql.Statement _st9 = conn.createStatement()) { _st9.executeUpdate(
-            "CREATE TABLE IF NOT EXISTS system_audit_log (" +
-            "  log_id       INT AUTO_INCREMENT PRIMARY KEY," +
-            "  emp_id       VARCHAR(20)  NOT NULL," +
-            "  action       VARCHAR(255) NOT NULL," +
-            "  performed_at DATETIME DEFAULT CURRENT_TIMESTAMP" +
-            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
-    }
 
     /** Tab 1: employees without credentials. IT provisions their initial account here. */
     protected ScrollPane buildNewHireSetupPane() {
@@ -10351,64 +10196,8 @@ for (int i = 0; i < cols.length; i++) {
         // ── Data loader ───────────────────────────────────────────────────────
         Runnable[] reloadRef = {null};
         reloadRef[0] = () -> new Thread(() -> {
-            ensureEmployeeRelationsTable();
-            java.util.List<String[]> rows = new java.util.ArrayList<>();
-            try (java.sql.Connection c =
-                    MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                if (c != null) {
-                    // Load employee_relations cases
-                    try (java.sql.Statement _st1 = c.createStatement();
-             java.sql.ResultSet rs = _st1.executeQuery(
-                        "SELECT er.er_id, " +
-                        "CONCAT(e.first_name,' ',e.last_name) AS emp_name, " +
-                        "er.er_type, er.subject, " +
-                        "COALESCE(er.severity,'—') AS severity, " +
-                        "er.status, " +
-                        "DATE_FORMAT(er.logged_date,'%Y-%m-%d') AS logged_date, " +
-                        "er.description, er.action_taken, er.emp_id " +
-                        "FROM employee_relations er " +
-                        "JOIN employee e ON er.emp_id = e.emp_id " +
-                        "ORDER BY er.logged_date DESC, er.er_id DESC")) {
-                    while (rs.next()) rows.add(new String[]{
-                        String.valueOf(rs.getInt("er_id")),
-                        rs.getString("emp_name"),
-                        rs.getString("er_type"),
-                        rs.getString("subject"),
-                        rs.getString("severity"),
-                        rs.getString("status"),
-                        rs.getString("logged_date"),
-                        rs.getString("description"),
-                        rs.getString("action_taken"),
-                        rs.getString("emp_id")
-                    });
-                    
-                    // Load payslip_dispute cases
-                    try (java.sql.Statement _st2 = c.createStatement();
-             java.sql.ResultSet rs2 = _st2.executeQuery(
-                        "SELECT pd.dispute_id, " +
-                        "CONCAT(e.first_name,' ',e.last_name) AS emp_name, " +
-                        "pd.payslip_no, pd.reason, pd.status, " +
-                        "DATE_FORMAT(pd.submitted_at,'%Y-%m-%d') AS submitted_at, " +
-                        "pd.attachments, pd.emp_id " +
-                        "FROM payslip_dispute pd " +
-                        "JOIN employee e ON pd.emp_id = e.emp_id " +
-                        "ORDER BY pd.submitted_at DESC, pd.dispute_id DESC")) {
-                    while (rs2.next()) rows.add(new String[]{
-                        "PD-" + rs2.getInt("dispute_id"),
-                        rs2.getString("emp_name"),
-                        "Pay Dispute",
-                        "Payslip: " + rs2.getString("payslip_no"),
-                        "—",
-                        rs2.getString("status"),
-                        rs2.getString("submitted_at"),
-                        rs2.getString("reason"),
-                        rs2.getString("attachments"),
-                        rs2.getString("emp_id")
-                    });
-                }}}
-            } catch (Exception ex) {
-                log.error("ER load error: " + ex.getMessage());
-            }
+            DashboardDataService.ensureEmployeeRelationsTable();
+            java.util.List<String[]> rows = DashboardDataService.getEmployeeRelationsRows();
             final java.util.List<String[]> fr = rows;
             Platform.runLater(() -> {
                 master.setAll(fr);
@@ -10529,38 +10318,12 @@ for (int i = 0; i < cols.length; i++) {
                 return;
             }
             new Thread(() -> {
-                try (java.sql.Connection c =
-                        MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                    if (c != null) {
-                        if (isNew) {
-                            try (java.sql.PreparedStatement ps = c.prepareStatement(
-                                "INSERT INTO employee_relations " +
-                                "(emp_id, er_type, subject, severity, status, description, " +
-                                "action_taken, logged_by, logged_date) " +
-                                "VALUES (?,?,?,?,?,?,?,?,CURDATE())")) {
-                            ps.setString(1, empId);   ps.setString(2, type);
-                            ps.setString(3, subj);    ps.setString(4, "—".equals(sev) ? null : sev);
-                            ps.setString(5, status);  ps.setString(6, desc.isEmpty() ? null : desc);
-                            ps.setString(7, action.isEmpty() ? null : action);
-                            ps.setString(8, currentUser.getEmployeeId());
-                            ps.executeUpdate();
-                        }} else {
-                            try (java.sql.PreparedStatement ps = c.prepareStatement(
-                                "UPDATE employee_relations SET er_type=?, subject=?, " +
-                                "severity=?, status=?, description=?, action_taken=?, " +
-                                "resolution_date=CASE WHEN ? IN ('Resolved','Closed') " +
-                                "  THEN CURDATE() ELSE resolution_date END " +
-                                "WHERE er_id=?")) {
-                            ps.setString(1, type);   ps.setString(2, subj);
-                            ps.setString(3, "—".equals(sev) ? null : sev);
-                            ps.setString(4, status); ps.setString(5, desc.isEmpty() ? null : desc);
-                            ps.setString(6, action.isEmpty() ? null : action);
-                            ps.setString(7, status); ps.setString(8, row[0]);
-                            ps.executeUpdate();
-                        }}
-                    }
-                } catch (Exception ex) {
-                    log.error("ER save error: " + ex.getMessage());
+                if (isNew) {
+                    DashboardDataService.insertERCase(empId, type, subj, sev,
+                        status, desc, action, currentUser.getEmployeeId());
+                } else {
+                    DashboardDataService.updateERCase(row[0], type, subj, sev,
+                        status, desc, action);
                 }
                 Platform.runLater(() -> { dlg.close(); reload.run(); });
             }, "er-save").start();
@@ -10653,25 +10416,9 @@ for (int i = 0; i < cols.length; i++) {
             String status = statusFld.getValue();
             String action = actionFld.getText().trim();
             new Thread(() -> {
-                try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                    if (c != null) {
-                        // Extract dispute_id from "PD-1" format
-                        String disputeIdStr = row[0].replace("PD-", "");
-                        int disputeId = Integer.parseInt(disputeIdStr);
-                        try (java.sql.PreparedStatement ps = c.prepareStatement(
-                            "UPDATE payslip_dispute SET status=?, resolution_notes=?, " +
-                            "resolution_date=CASE WHEN ? IN ('Resolved','Rejected') " +
-                            "  THEN CURDATE() ELSE resolution_date END " +
-                            "WHERE dispute_id=?")) {
-                        ps.setString(1, status);
-                        ps.setString(2, action.isEmpty() ? null : action);
-                        ps.setString(3, status);
-                        ps.setInt(4, disputeId);
-                        ps.executeUpdate();
-                    }}
-                } catch (Exception ex) {
-                    log.error("Pay dispute save error: " + ex.getMessage());
-                }
+                // Extract dispute_id from "PD-" format
+                int disputeId = Integer.parseInt(row[0].replace("PD-", ""));
+                DashboardDataService.updatePayDisputeStatus(disputeId, status, action);
                 Platform.runLater(() -> { dlg.close(); reload.run(); });
             }, "pay-dispute-save").start();
         });
@@ -10696,28 +10443,6 @@ for (int i = 0; i < cols.length; i++) {
         dlg.showAndWait();
     }
 
-    private void ensureEmployeeRelationsTable() {
-        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            if (c == null) return;
-            try (java.sql.Statement _st10 = c.createStatement()) { _st10.execute(
-                "CREATE TABLE IF NOT EXISTS employee_relations (" +
-                "  er_id          INT AUTO_INCREMENT PRIMARY KEY," +
-                "  emp_id         VARCHAR(20) NOT NULL," +
-                "  er_type        VARCHAR(30) NOT NULL," +
-                "  subject        VARCHAR(255) NOT NULL," +
-                "  severity       VARCHAR(20)," +
-                "  status         VARCHAR(20) DEFAULT 'Open'," +
-                "  description    TEXT," +
-                "  action_taken   TEXT," +
-                "  logged_by      VARCHAR(20)," +
-                "  logged_date    DATE DEFAULT (CURDATE())," +
-                "  resolution_date DATE," +
-                "  updated_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" +
-                ")"); }
-        } catch (Exception ex) {
-            log.error("ensureEmployeeRelationsTable error: " + ex.getMessage());
-        }
-    }
 
     /**
      * Admin Dashboard: full system access across all departments.
@@ -11258,15 +10983,16 @@ for (int i = 0; i < cols.length; i++) {
         statsRow.setAlignment(Pos.CENTER_LEFT);
 
         // ── System info + DB info (side-by-side) ─────────────────────────────
-        Runtime rt = Runtime.getRuntime();
-        long usedMB = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
-        long maxMB  = rt.maxMemory() / (1024 * 1024);
+        long[] heapMb = com.motorph.payroll.service.SystemMonitorService.getHeapUsageMb();
+        long usedMB = heapMb[0];
+        long maxMB  = heapMb[1];
         VBox sysCard = buildMaintInfoCard("System Information", "#d97706", new String[][]{
             {"Application",      "MotorPH Payroll System v1.0.0"},
             {"Java Version",     System.getProperty("java.version")},
             {"Operating System", System.getProperty("os.name") + " " + System.getProperty("os.version")},
             {"Heap Memory",      usedMB + " MB used / " + maxMB + " MB max"},
-            {"CPU Cores",        String.valueOf(rt.availableProcessors())}
+            {"CPU Cores",        String.valueOf(
+                com.motorph.payroll.service.SystemMonitorService.getAvailableProcessors())}
         });
         VBox dbCard = buildMaintInfoCard("Database Information", "#3b82f6", new String[][]{
             {"Database Engine",  "MySQL"},
@@ -11291,10 +11017,7 @@ for (int i = 0; i < cols.length; i++) {
             "Verify the application can reach the database server",
             "#3b82f6",
             ev -> {
-                java.sql.Connection tc =
-                    MySQLDatabaseConnection.getInstance().getNewConnection();
-                boolean ok = tc != null;
-                if (tc != null) try { tc.close(); } catch (Exception ignore) { log.error("[BaseDashboard] " + ignore.getMessage()); }
+                boolean ok = DashboardDataService.testDbConnection();
                 Alert a = new Alert(ok ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR);
                 a.setTitle("Database Connection Test");
                 a.setHeaderText(ok ? "Connection Successful" : "Connection Failed");
@@ -11320,18 +11043,7 @@ for (int i = 0; i < cols.length; i++) {
                 confirm.showAndWait().ifPresent(btn -> {
                     if (btn == ButtonType.OK) {
                         new Thread(() -> {
-                            int deleted = 0;
-                            try (java.sql.Connection c =
-                                    MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                                if (c != null)
-                                    try (java.sql.Statement _st = c.createStatement()) {
-                                        deleted = _st.executeUpdate(
-                                            "DELETE FROM system_audit_log " +
-                                            "WHERE performed_at < DATE_SUB(NOW(), INTERVAL 90 DAY)");
-                                    }
-                            } catch (Exception ex) {
-                                log.error("Audit purge error: " + ex.getMessage());
-                            }
+                            int deleted = DashboardDataService.purgeOldAuditLogs();
                             final int d = deleted;
                             Platform.runLater(() -> {
                                 Alert done = new Alert(Alert.AlertType.INFORMATION);
@@ -11366,23 +11078,11 @@ for (int i = 0; i < cols.length; i++) {
 
         // ── Background data loader ────────────────────────────────────────────
         new Thread(() -> {
-            boolean isDbOk = false;
-            try (java.sql.Connection tc =
-                    MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                isDbOk = tc != null;
-            } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
+            boolean isDbOk = DashboardDataService.testDbConnection();
 
             int empCount  = getActualEmployeeCount();
             int openTicks = getItTicketCounts()[0];
-            int auditCount = 0;
-            try (java.sql.Connection c =
-                    MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                if (c != null) {
-                    try (java.sql.Statement _st3 = c.createStatement();
-             java.sql.ResultSet rs = _st3.executeQuery("SELECT COUNT(*) FROM system_audit_log")) {
-                    if (rs.next()) auditCount = rs.getInt(1);
-                }}
-            } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
+            int auditCount = DashboardDataService.getAuditLogCount();
 
             final boolean db  = isDbOk;
             final int emp     = empCount;
@@ -11697,36 +11397,8 @@ for (int i = 0; i < cols.length; i++) {
             String period = periodBox.getValue();
             if (period == null) return;
             new Thread(() -> {
-                ensurePerformanceReviewsTable();
-                java.util.List<String[]> rows = new java.util.ArrayList<>();
-                try (java.sql.Connection c =
-                        MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                    if (c != null) {
-                        try (java.sql.PreparedStatement ps = c.prepareStatement(
-                            "SELECT e.emp_id, " +
-                            "CONCAT(e.first_name,' ',e.last_name) AS emp_name, " +
-                            "COALESCE(jp.position_name,'') AS pos, " +
-                            "COALESCE(d.department_name,'') AS dept, " +
-                            "COALESCE(pr.overall_rating,'—') AS rating, " +
-                            "CASE WHEN pr.review_id IS NOT NULL " +
-                            "  THEN 'Reviewed' ELSE 'Pending' END AS status " +
-                            "FROM employee e " +
-                            "LEFT JOIN job_position jp ON e.position_id = jp.position_id " +
-                            "LEFT JOIN department d ON e.department_id = d.department_id " +
-                            "LEFT JOIN performance_reviews pr " +
-                            "  ON e.emp_id = pr.emp_id AND pr.review_period = ? " +
-                            "ORDER BY e.last_name")) {
-                        ps.setString(1, period);
-                        try (java.sql.ResultSet rs = ps.executeQuery()) {
-                        while (rs.next()) rows.add(new String[]{
-                            rs.getString("emp_id"), rs.getString("emp_name"),
-                            rs.getString("pos"),    rs.getString("dept"),
-                            rs.getString("rating"), rs.getString("status")
-                        });
-                    }}}
-                } catch (Exception ex) {
-                    log.error("Error loading performance reviews: " + ex.getMessage());
-                }
+                DashboardDataService.ensurePerformanceReviewsTable();
+                java.util.List<String[]> rows = DashboardDataService.getPerformanceReviewRows(period);
                 final java.util.List<String[]> finalRows = rows;
                 Platform.runLater(() -> {
                     masterData.setAll(finalRows);
@@ -11748,23 +11420,8 @@ for (int i = 0; i < cols.length; i++) {
         new Thread(() -> {
             java.util.List<String> depts = new java.util.ArrayList<>();
             depts.add("All Departments");
-            String userDept = null;
-            try (java.sql.Connection c =
-                    MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                if (c != null) {
-                    try (java.sql.Statement _st4 = c.createStatement();
-             java.sql.ResultSet rd = _st4.executeQuery(
-                        "SELECT department_name FROM department ORDER BY department_name")) {
-                    while (rd.next()) depts.add(rd.getString(1));
-                    try (java.sql.PreparedStatement ps = c.prepareStatement(
-                        "SELECT d.department_name FROM employee e " +
-                        "JOIN department d ON e.department_id = d.department_id " +
-                        "WHERE e.emp_id = ?")) {
-                    ps.setString(1, currentUser.getEmployeeId());
-                    try (java.sql.ResultSet ru = ps.executeQuery()) {
-                    if (ru.next()) userDept = ru.getString(1);
-                }}}}
-            } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
+            depts.addAll(DashboardDataService.getDepartmentNames());
+            String userDept = DashboardDataService.getEmployeeDepartmentName(currentUser.getEmployeeId());
             final java.util.List<String> finalDepts = depts;
             final String finalUserDept = userDept;
             Platform.runLater(() -> {
@@ -11812,27 +11469,6 @@ for (int i = 0; i < cols.length; i++) {
         return layout;
     }
 
-    private void ensurePerformanceReviewsTable() {
-        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            if (c == null) return;
-            try (java.sql.Statement _st11 = c.createStatement()) { _st11.executeUpdate(
-                "CREATE TABLE IF NOT EXISTS performance_reviews (" +
-                "  review_id          INT AUTO_INCREMENT PRIMARY KEY," +
-                "  emp_id             VARCHAR(20) NOT NULL," +
-                "  reviewer_id        VARCHAR(20)," +
-                "  review_period      VARCHAR(20)," +
-                "  overall_rating     VARCHAR(30)," +
-                "  attendance_score   INT DEFAULT 0," +
-                "  productivity_score INT DEFAULT 0," +
-                "  teamwork_score     INT DEFAULT 0," +
-                "  comments           TEXT," +
-                "  goals              TEXT," +
-                "  review_status      VARCHAR(20) DEFAULT 'Submitted'," +
-                "  reviewed_at        DATETIME DEFAULT CURRENT_TIMESTAMP," +
-                "  UNIQUE KEY uq_emp_period (emp_id, review_period)" +
-                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
-        } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
-    }
 
     private void showPerformanceReviewDialog(String empId, String empName,
                                               String period, boolean isEdit,
@@ -11858,30 +11494,18 @@ for (int i = 0; i < cols.length; i++) {
         goalsArea.setPrefRowCount(3); goalsArea.setWrapText(true);
 
         if (isEdit) {
-            try (java.sql.Connection c =
-                    MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                if (c != null) {
-                    try (java.sql.PreparedStatement ps = c.prepareStatement(
-                        "SELECT overall_rating, attendance_score, productivity_score, " +
-                        "teamwork_score, comments, goals " +
-                        "FROM performance_reviews WHERE emp_id=? AND review_period=?")) {
-                    ps.setString(1, empId); ps.setString(2, period);
-                    try (java.sql.ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        ratingBox.setValue(rs.getString("overall_rating"));
-                        int a = rs.getInt("attendance_score");
-                        int p = rs.getInt("productivity_score");
-                        int t = rs.getInt("teamwork_score");
-                        if (a > 0) attBox.setValue(a);
-                        if (p > 0) prodBox.setValue(p);
-                        if (t > 0) teamBox.setValue(t);
-                        String cm = rs.getString("comments");
-                        String gl = rs.getString("goals");
-                        if (cm != null) commentArea.setText(cm);
-                        if (gl != null) goalsArea.setText(gl);
-                    }
-                }}}
-            } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
+            String[] rev = DashboardDataService.getPerformanceReview(empId, period);
+            if (rev != null) {
+                ratingBox.setValue(rev[0]);
+                int a = Integer.parseInt(rev[1]);
+                int p = Integer.parseInt(rev[2]);
+                int t = Integer.parseInt(rev[3]);
+                if (a > 0) attBox.setValue(a);
+                if (p > 0) prodBox.setValue(p);
+                if (t > 0) teamBox.setValue(t);
+                if (rev[4] != null) commentArea.setText(rev[4]);
+                if (rev[5] != null) goalsArea.setText(rev[5]);
+            }
         }
 
         GridPane form = new GridPane();
@@ -11930,29 +11554,8 @@ for (int i = 0; i < cols.length; i++) {
             final String comment = commentArea.getText();
             final String goals   = goalsArea.getText();
             new Thread(() -> {
-                try (java.sql.Connection c =
-                        MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                    if (c != null) {
-                        String sql = isEdit
-                            ? "UPDATE performance_reviews SET overall_rating=?," +
-                              " attendance_score=?, productivity_score=?, teamwork_score=?," +
-                              " comments=?, goals=?, reviewer_id=?, reviewed_at=NOW()" +
-                              " WHERE emp_id=? AND review_period=?"
-                            : "INSERT INTO performance_reviews" +
-                              " (overall_rating, attendance_score, productivity_score," +
-                              "  teamwork_score, comments, goals, reviewer_id, emp_id," +
-                              "  review_period) VALUES (?,?,?,?,?,?,?,?,?)";
-                        try (java.sql.PreparedStatement ps = c.prepareStatement(sql)) {
-                        ps.setString(1, rating);
-                        ps.setInt(2, att); ps.setInt(3, prod); ps.setInt(4, team);
-                        ps.setString(5, comment); ps.setString(6, goals);
-                        ps.setString(7, currentUser.getEmployeeId());
-                        ps.setString(8, empId); ps.setString(9, period);
-                        ps.executeUpdate();
-                    }}
-                } catch (Exception ex) {
-                    log.error("Error saving review: " + ex.getMessage());
-                }
+                DashboardDataService.savePerformanceReview(isEdit, rating, att, prod,
+                    team, comment, goals, currentUser.getEmployeeId(), empId, period);
                 Platform.runLater(() -> { dialog.close(); reload.run(); });
             }, "review-save").start();
         });
@@ -12546,24 +12149,8 @@ for (int i = 0; i < cols.length; i++) {
         hrStatsBar.setAlignment(Pos.CENTER_LEFT);
         Runnable[] hrStatsReload = {null};
         hrStatsReload[0] = () -> new Thread(() -> {
-            long open = 0, inProg = 0, resolved = 0;
-            try (java.sql.Connection c =
-                    MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                if (c != null) {
-                    try (java.sql.PreparedStatement ps = c.prepareStatement(
-                        "SELECT status, COUNT(*) AS cnt FROM employee_relations " +
-                        "WHERE emp_id=? GROUP BY status")) {
-                    ps.setString(1, empId);
-                    try (java.sql.ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        String s = rs.getString("status");
-                        long n   = rs.getLong("cnt");
-                        if ("Open".equals(s))                              open     = n;
-                        else if ("In Progress".equals(s))                  inProg   = n;
-                        else if ("Resolved".equals(s)||"Closed".equals(s)) resolved += n;
-                    }
-                }}}
-            } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
+            long[] erc = DashboardDataService.getERStatusCounts(empId);
+            long open = erc[0], inProg = erc[1], resolved = erc[2];
             final long fo = open, fi = inProg, fr = resolved;
             Platform.runLater(() -> {
                 hrStatsBar.getChildren().setAll(
@@ -12678,32 +12265,9 @@ for (int i = 0; i < cols.length; i++) {
 
         Runnable[] loadHrHistRef = {null};
         loadHrHistRef[0] = () -> new Thread(() -> {
-            ensureEmployeeRelationsTable();
-            java.util.List<String[]> rows = new java.util.ArrayList<>();
-            try (java.sql.Connection c =
-                    MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                if (c != null) {
-                    boolean filterStatus = !"All".equals(hrStatusFilter.getValue());
-                    String statusWhere = filterStatus ? " AND er.status=?" : "";
-                    try (java.sql.PreparedStatement hrPs = c.prepareStatement(
-                        "SELECT er_id, er_type, subject, " +
-                        "COALESCE(severity,'—'), status, " +
-                        "DATE_FORMAT(logged_date,'%Y-%m-%d'), " +
-                        "COALESCE(action_taken,'—') " +
-                        "FROM employee_relations WHERE emp_id=?" +
-                        statusWhere + " ORDER BY logged_date DESC, er_id DESC")) {
-                    hrPs.setString(1, empId);
-                    if (filterStatus) hrPs.setString(2, hrStatusFilter.getValue());
-                    try (java.sql.ResultSet rs = hrPs.executeQuery()) {
-                    while (rs.next()) rows.add(new String[]{
-                        String.valueOf(rs.getInt(1)), rs.getString(2),
-                        rs.getString(3), rs.getString(4), rs.getString(5),
-                        rs.getString(6), rs.getString(7)
-                    });
-                }}}
-            } catch (Exception ex) {
-                log.error("HR tab load error: " + ex.getMessage());
-            }
+            DashboardDataService.ensureEmployeeRelationsTable();
+            java.util.List<String[]> rows =
+                DashboardDataService.getERHistoryRows(empId, hrStatusFilter.getValue());
             final java.util.List<String[]> fr = rows;
             Platform.runLater(() -> {
                 hrTable.getItems().setAll(fr);
@@ -12722,22 +12286,8 @@ for (int i = 0; i < cols.length; i++) {
             String desc    = hrDescArea.getText().trim();
             if (subject.isEmpty()) { showAlert("Required", "Please enter a subject."); return; }
             new Thread(() -> {
-                try (java.sql.Connection c =
-                        MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                    if (c != null) {
-                        try (java.sql.PreparedStatement ps = c.prepareStatement(
-                            "INSERT INTO employee_relations " +
-                            "(emp_id, er_type, subject, severity, status, description, logged_by, logged_date) " +
-                            "VALUES (?,?,?,?,?,?,?,CURDATE())")) {
-                        ps.setString(1, empId);  ps.setString(2, type);
-                        ps.setString(3, subject); ps.setString(4, sev);
-                        ps.setString(5, "Open"); ps.setString(6, desc.isEmpty() ? null : desc);
-                        ps.setString(7, empId);
-                        ps.executeUpdate();
-                    }}
-                } catch (Exception ex) {
-                    log.error("HR submit error: " + ex.getMessage());
-                }
+                DashboardDataService.insertERCase(empId, type, subject, sev,
+                    "Open", desc, null, empId);
                 Platform.runLater(() -> {
                     hrClearBtn.fire();
                     loadHrHistRef[0].run();
@@ -13650,28 +13200,6 @@ private String formatSupervisor(String firstName, String lastName) {
         return firstName + " " + lastName;
     }
     
-    private String formatAddress(java.sql.ResultSet rs) throws java.sql.SQLException {
-        StringBuilder addr = new StringBuilder();
-        String[] parts = {
-            rs.getString("street_number"),
-            rs.getString("street_name"),
-            rs.getString("barangay_name"),
-            rs.getString("city"),
-            rs.getString("province"),
-            rs.getString("post_code")
-        };
-        
-        boolean first = true;
-        for (String part : parts) {
-            if (part != null && !part.isEmpty()) {
-                if (!first) addr.append(", ");
-                addr.append(part);
-                first = false;
-            }
-        }
-        
-        return addr.length() > 0 ? addr.toString() : "Not specified";
-    }
     
     /**
      * Helper method to create a section box with title
@@ -13724,69 +13252,6 @@ private String formatSupervisor(String firstName, String lastName) {
         grid.add(field, 1, row);
     }
 
-/**
-     * Helper method to get department ID from database - case insensitive with fallback
-     */
-    private int getDepartmentId(java.sql.Connection conn, String departmentName) throws java.sql.SQLException {
-        String[] queries = {
-            "SELECT department_id FROM department WHERE department_name = ?",
-            "SELECT department_id FROM department WHERE LOWER(department_name) = LOWER(?)",
-            "SELECT department_id FROM department WHERE department_name LIKE ?"
-        };
-        for (int i = 0; i < queries.length; i++) {
-            try (java.sql.PreparedStatement pstmt = conn.prepareStatement(queries[i])) {
-                pstmt.setString(1, i == 2 ? "%" + departmentName + "%" : departmentName);
-                try (java.sql.ResultSet rs = pstmt.executeQuery()) {
-                    if (rs.next()) return rs.getInt("department_id");
-                }
-            }
-        }
-        throw new IllegalArgumentException("Department not found: " + departmentName);
-    }
-    
-    /**
-     * Helper method to get position ID from database - case insensitive with fallback
-     */
-    private int getPositionId(java.sql.Connection conn, String positionName) throws java.sql.SQLException {
-        String[] queries = {
-            "SELECT position_id FROM job_position WHERE position_name = ?",
-            "SELECT position_id FROM job_position WHERE LOWER(position_name) = LOWER(?)",
-            "SELECT position_id FROM job_position WHERE position_name LIKE ?"
-        };
-        for (int i = 0; i < queries.length; i++) {
-            try (java.sql.PreparedStatement pstmt = conn.prepareStatement(queries[i])) {
-                pstmt.setString(1, i == 2 ? "%" + positionName + "%" : positionName);
-                try (java.sql.ResultSet rs = pstmt.executeQuery()) {
-                    if (rs.next()) return rs.getInt("position_id");
-                }
-            }
-        }
-        throw new IllegalArgumentException("Position not found: " + positionName);
-    }
-    
-    /**
-     * Helper method to get status ID from database
-     */
-    private int getStatusId(java.sql.Connection conn, String statusName) throws java.sql.SQLException {
-        try (java.sql.PreparedStatement pstmt = conn.prepareStatement(
-                "SELECT status_id FROM employment_status WHERE status_name = ?")) {
-            pstmt.setString(1, statusName);
-            try (java.sql.ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) return rs.getInt("status_id");
-            }
-        }
-        throw new IllegalArgumentException("Status not found: " + statusName);
-    }
-    
-    /**
-     * Helper method to auto-generate Employee ID (integer for auto-increment)
-     */
-    private int generateEmployeeId(java.sql.Connection conn) throws java.sql.SQLException {
-        try (java.sql.Statement stmt = conn.createStatement();
-             java.sql.ResultSet rs = stmt.executeQuery("SELECT MAX(emp_id) as max_id FROM employee")) {
-            return rs.next() ? rs.getInt("max_id") + 1 : 1;
-        }
-    }
     
     
     private LocalDate parseDateField(javafx.scene.control.TextField tf) {
@@ -14226,11 +13691,8 @@ private String formatSupervisor(String firstName, String lastName) {
             generateBtn.setDisable(true);
             
             try {
-                com.motorph.payroll.database.IDatabaseConnection db = 
-                    com.motorph.payroll.database.MySQLDatabaseConnection.getInstance();
-                
                 java.util.List<java.util.Map<String, Object>> employeeData =
-                    db.getEmployeeDataForPayroll(startDate, endDate);
+                    payrollDAO.getEmployeeDataForPayroll(startDate, endDate);
                 
                 double totalGross = 0.0;
                 double totalDeduct = 0.0;
@@ -14249,9 +13711,9 @@ private String formatSupervisor(String firstName, String lastName) {
                     String payslipNo = String.format("%d-%s", endDate.getDayOfMonth(), startDate.toString());
                     
                     // Get actual attendance data (from Hopya implementation)
-                    int actualDaysWorked = db.getActualDaysWorked(empId, startDate, endDate);
-                    double overtimeHours = db.getActualOvertimeHours(empId, startDate, endDate);
-                    int lateMinutes = db.getActualLateMinutes(empId, startDate, endDate);
+                    int actualDaysWorked = attendanceDAO.getActualDaysWorked(empId, startDate, endDate);
+                    double overtimeHours = attendanceDAO.getActualOvertimeHours(empId, startDate, endDate);
+                    int lateMinutes = attendanceDAO.getActualLateMinutes(empId, startDate, endDate);
                     
                     // Calculate payroll using Hopya's formulas
                     double dailyRate = basicPay / 30;
@@ -15371,50 +14833,31 @@ private String formatSupervisor(String firstName, String lastName) {
         // ── Load logic ───────────────────────────────────────────────────────
         Runnable loadData = () -> {
             int year = yearBox.getValue();
-            try (java.sql.Connection conn =
-                     com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-
-                // Per-department aggregation
-                String deptSql =
-                    "SELECT d.department_name AS department, COUNT(DISTINCT p.emp_id) AS headcount, " +
-                    "  SUM(p.gross_income) AS gross, " +
-                    "  SUM(COALESCE(p.rice_subsidy,0)+COALESCE(p.phone_allowance,0)+COALESCE(p.clothing_allowance,0)) AS benefits, " +
-                    "  SUM(COALESCE(p.social_security_system,0)+COALESCE(p.philhealth,0)+COALESCE(p.pag_ibig,0)+COALESCE(p.withholding_tax,0)) AS deductions, " +
-                    "  SUM(p.gross_income - (COALESCE(p.social_security_system,0)+COALESCE(p.philhealth,0)+COALESCE(p.pag_ibig,0)+COALESCE(p.withholding_tax,0))) AS net " +
-                    "FROM employee_payslip p " +
-                    "LEFT JOIN employee e ON p.emp_id=e.emp_id " +
-                    "LEFT JOIN department d ON e.department_id=d.department_id " +
-                    "WHERE YEAR(p.period_start_date)=? AND d.department_name IS NOT NULL " +
-                    "GROUP BY d.department_name ORDER BY gross DESC";
-                try (java.sql.PreparedStatement ps = conn.prepareStatement(deptSql)) {
-                ps.setInt(1, year);
-                try (java.sql.ResultSet rs = ps.executeQuery()) {
-
+            try {
                 java.util.List<String[]> deptRows = new java.util.ArrayList<>();
                 double totalGross = 0, totalNet = 0, totalBenefits = 0, totalDeductions = 0;
                 int    totalHeadcount = 0;
-                while (rs.next()) {
-                    double gross    = rs.getDouble("gross");
-                    double benefits = rs.getDouble("benefits");
-                    double deductions = rs.getDouble("deductions");
-                    double net      = rs.getDouble("net");
-                    int    hc       = rs.getInt("headcount");
+                for (String[] br : DashboardDataService.getDepartmentBudgetRows(year)) {
+                    double gross      = Double.parseDouble(br[2]);
+                    double benefits   = Double.parseDouble(br[3]);
+                    double deductions = Double.parseDouble(br[4]);
+                    double net        = Double.parseDouble(br[5]);
+                    int    hc         = Integer.parseInt(br[1]);
                     totalGross      += gross;
                     totalNet        += net;
                     totalBenefits   += benefits;
                     totalDeductions += deductions;
                     totalHeadcount  += hc;
                     deptRows.add(new String[]{
-                        rs.getString("department"),
-                        String.valueOf(hc),
+                        br[0],
+                        br[1],
                         String.format("%,.2f", gross),
                         String.format("%,.2f", benefits),
                         String.format("%,.2f", deductions),
                         String.format("%,.2f", net),
-                        "—"   // % filled below
+                        "\u2014"   // % filled below
                     });
                 }
-                rs.close(); ps.close();
 
                 // Fill % of total
                 final double tg = totalGross;
@@ -15453,7 +14896,7 @@ private String formatSupervisor(String firstName, String lastName) {
                     catTable.getItems().setAll(catRows);
                 });
 
-            }}} catch (Exception ex) {
+            } catch (Exception ex) {
                 javafx.application.Platform.runLater(() ->
                     showAlert("Error", "Could not load budget data: " + ex.getMessage()));
             }
@@ -15477,25 +14920,6 @@ private String formatSupervisor(String firstName, String lastName) {
 
     // ── Payroll Approval (Finance Supervisor) ───────────────────────────────
 
-    private void ensurePayslipApprovalColumns() {
-        try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            try (java.sql.Statement _st5 = conn.createStatement();
-             java.sql.ResultSet rs = _st5.executeQuery(
-                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS " +
-                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'employee_payslip' AND COLUMN_NAME = 'approval_status'")) {
-            rs.next();
-            if (rs.getInt(1) == 0) {
-                try (java.sql.Statement _st12 = conn.createStatement()) { _st12.executeUpdate(
-                    "ALTER TABLE employee_payslip ADD COLUMN approval_status VARCHAR(20) DEFAULT 'Pending'"); }
-                try (java.sql.Statement _st13 = conn.createStatement()) { _st13.executeUpdate(
-                    "ALTER TABLE employee_payslip ADD COLUMN approved_by VARCHAR(100)"); }
-                try (java.sql.Statement _st14 = conn.createStatement()) { _st14.executeUpdate(
-                    "ALTER TABLE employee_payslip ADD COLUMN approval_date DATETIME"); }
-            }
-        }} catch (Exception e) {
-            log.error("[BaseDashboard] ensurePayslipApprovalColumns: " + e.getMessage());
-        }
-    }
 
     protected VBox createPayrollApprovalView() {
         if (!currentUser.isSupervisor()) {
@@ -15504,7 +14928,7 @@ private String formatSupervisor(String firstName, String lastName) {
             denied.setPadding(new Insets(40));
             return denied;
         }
-        ensurePayslipApprovalColumns();
+        DashboardDataService.ensurePayslipApprovalColumns();
 
         VBox layout = new VBox(18);
         layout.setPadding(new Insets(28, 36, 28, 36));
@@ -15574,7 +14998,7 @@ private String formatSupervisor(String firstName, String lastName) {
                 approveBtn.setOpacity(isPending ? 1.0 : 0.4);
                 rejectBtn.setOpacity(isPending ? 1.0 : 0.4);
                 approveBtn.setOnAction(e -> {
-                    if (applyPayslipApproval(row[0], row[1], "Approved", currentUser.getFullName())) {
+                    if (DashboardDataService.applyPayslipApproval(row[0], row[1], "Approved", currentUser.getFullName())) {
                         addTransactionToHistory("Payslip Approved: " + row[0]);
                         showAlert("Approved", "Payslip " + row[0] + " approved by " + currentUser.getFullName() + ".");
                         navigateTo(createPayrollApprovalView());
@@ -15587,7 +15011,7 @@ private String formatSupervisor(String firstName, String lastName) {
                     dlg.setContentText("Remarks:");
                     dlg.showAndWait().ifPresent(remarks -> {
                         if (remarks.isBlank()) { showAlert("Required", "Rejection remarks are required."); return; }
-                        if (applyPayslipApproval(row[0], row[1], "Rejected", currentUser.getFullName())) {
+                        if (DashboardDataService.applyPayslipApproval(row[0], row[1], "Rejected", currentUser.getFullName())) {
                             addTransactionToHistory("Payslip Rejected: " + row[0]);
                             showAlert("Rejected", "Payslip " + row[0] + " has been rejected.");
                             navigateTo(createPayrollApprovalView());
@@ -15599,7 +15023,7 @@ private String formatSupervisor(String firstName, String lastName) {
         });
         tbl.getColumns().add(actCol);
 
-        java.util.List<String[]> rows = loadPayslipsForApproval();
+        java.util.List<String[]> rows = DashboardDataService.getPayslipsForApproval();
         tbl.getItems().setAll(rows);
 
         Label count = new Label(rows.size() + " payslip(s) found");
@@ -15610,80 +15034,10 @@ private String formatSupervisor(String firstName, String lastName) {
         return layout;
     }
 
-    private java.util.List<String[]> loadPayslipsForApproval() {
-        java.util.List<String[]> list = new java.util.ArrayList<>();
-        try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            try (java.sql.Statement _st6 = conn.createStatement();
-             java.sql.ResultSet rs = _st6.executeQuery(
-                "SELECT ep.payslip_no, ep.emp_id, ep.employee_name, ep.employee_position, ep.department, " +
-                "CONCAT(DATE_FORMAT(ep.period_start_date,'%b %d'),' - ',DATE_FORMAT(ep.period_end_date,'%b %d, %Y')) AS period, " +
-                "ep.gross_income, ep.take_home_pay, ep.generated_by, " +
-                "COALESCE(ep.approval_status,'Pending') AS approval_status, " +
-                "ep.approved_by " +
-                "FROM employee_payslip ep " +
-                "ORDER BY ep.period_end_date DESC, ep.employee_name ASC")) {
-            while (rs.next()) {
-                list.add(new String[]{
-                    rs.getString("payslip_no"),
-                    rs.getString("emp_id"),
-                    rs.getString("employee_name"),
-                    rs.getString("employee_position"),
-                    rs.getString("department"),
-                    rs.getString("period"),
-                    String.format("%.2f", rs.getDouble("gross_income")),
-                    String.format("%.2f", rs.getDouble("take_home_pay")),
-                    rs.getString("generated_by") != null ? rs.getString("generated_by") : "System",
-                    rs.getString("approval_status"),
-                    rs.getString("approved_by") != null ? rs.getString("approved_by") : ""
-                });
-            }
-        }} catch (Exception e) {
-            log.error("[BaseDashboard] loadPayslipsForApproval: " + e.getMessage());
-        }
-        return list;
-    }
 
-    private boolean applyPayslipApproval(String payslipNo, String empId, String status, String approver) {
-        try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            try (java.sql.PreparedStatement ps = conn.prepareStatement(
-                "UPDATE employee_payslip SET approval_status=?, approved_by=?, approval_date=NOW() " +
-                "WHERE payslip_no=? AND emp_id=?")) {
-            ps.setString(1, status);
-            ps.setString(2, approver);
-            ps.setString(3, payslipNo);
-            ps.setString(4, empId);
-            return ps.executeUpdate() > 0;
-        }} catch (Exception e) {
-            log.error("[BaseDashboard] applyPayslipApproval: " + e.getMessage());
-            showAlert("Error", "Could not update approval status: " + e.getMessage());
-            return false;
-        }
-    }
 
     // ── IT Access Request Approval (IT Supervisor) ───────────────────────────
 
-    private void ensureAccessRequestTable() {
-        try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            try (java.sql.Statement _st15 = conn.createStatement()) { _st15.executeUpdate(
-                "CREATE TABLE IF NOT EXISTS it_access_request (" +
-                "  request_id    INT AUTO_INCREMENT PRIMARY KEY," +
-                "  emp_id        VARCHAR(20)  NOT NULL," +
-                "  employee_name VARCHAR(150)," +
-                "  department    VARCHAR(100)," +
-                "  system_name   VARCHAR(100) NOT NULL," +
-                "  access_level  VARCHAR(50)  NOT NULL," +
-                "  reason        TEXT," +
-                "  status        VARCHAR(20)  NOT NULL DEFAULT 'Pending'," +
-                "  requested_by  VARCHAR(100)," +
-                "  requested_at  DATETIME     DEFAULT CURRENT_TIMESTAMP," +
-                "  reviewed_by   VARCHAR(100)," +
-                "  reviewed_at   DATETIME," +
-                "  review_remarks TEXT" +
-                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
-        } catch (Exception e) {
-            log.error("[BaseDashboard] ensureAccessRequestTable: " + e.getMessage());
-        }
-    }
 
     protected VBox createITAccessRequestApprovalView() {
         if (!currentUser.isSupervisor()) {
@@ -15692,7 +15046,7 @@ private String formatSupervisor(String firstName, String lastName) {
             denied.setPadding(new Insets(40));
             return denied;
         }
-        ensureAccessRequestTable();
+        DashboardDataService.ensureAccessRequestTable();
 
         VBox layout = new VBox(18);
         layout.setPadding(new Insets(28, 36, 28, 36));
@@ -15767,7 +15121,7 @@ private String formatSupervisor(String firstName, String lastName) {
                 approveBtn.setOpacity(isPending ? 1.0 : 0.4);
                 rejectBtn.setOpacity(isPending ? 1.0 : 0.4);
                 approveBtn.setOnAction(e -> {
-                    if (applyAccessRequestDecision(row[0], "Approved", currentUser.getFullName(), "")) {
+                    if (DashboardDataService.applyAccessRequestDecision(row[0], "Approved", currentUser.getFullName(), "")) {
                         addTransactionToHistory("Access Request #" + row[0] + " Approved");
                         showAlert("Approved", "Access request for " + row[1] + " has been approved.");
                         navigateTo(createITAccessRequestApprovalView());
@@ -15780,7 +15134,7 @@ private String formatSupervisor(String firstName, String lastName) {
                     dlg.setContentText("Remarks:");
                     dlg.showAndWait().ifPresent(remarks -> {
                         if (remarks.isBlank()) { showAlert("Required", "Rejection remarks are required."); return; }
-                        if (applyAccessRequestDecision(row[0], "Rejected", currentUser.getFullName(), remarks)) {
+                        if (DashboardDataService.applyAccessRequestDecision(row[0], "Rejected", currentUser.getFullName(), remarks)) {
                             addTransactionToHistory("Access Request #" + row[0] + " Rejected");
                             showAlert("Rejected", "Access request for " + row[1] + " has been rejected.");
                             navigateTo(createITAccessRequestApprovalView());
@@ -15794,7 +15148,7 @@ private String formatSupervisor(String firstName, String lastName) {
 
         Runnable loadRows = () -> {
             String filter = statusFilter.getValue();
-            tbl.getItems().setAll(loadAccessRequests(filter));
+            tbl.getItems().setAll(DashboardDataService.getAccessRequests(filter));
         };
         statusFilter.setOnAction(e -> loadRows.run());
         loadRows.run();
@@ -15804,7 +15158,7 @@ private String formatSupervisor(String firstName, String lastName) {
     }
 
     protected void openSubmitAccessRequestDialog(Runnable onSuccess) {
-        ensureAccessRequestTable();
+        DashboardDataService.ensureAccessRequestTable();
         javafx.stage.Stage dialog = new javafx.stage.Stage();
         dialog.initModality(javafx.stage.Modality.APPLICATION_MODAL);
         dialog.setTitle("Submit Access Request");
@@ -15855,9 +15209,9 @@ private String formatSupervisor(String firstName, String lastName) {
             String reason = reasonArea.getText().trim();
             if (empId.isEmpty()) { showAlert("Required", "Employee ID is required."); return; }
             if (reason.isEmpty()) { showAlert("Required", "Please provide a reason for this request."); return; }
-            String empName = resolveEmployeeName(empId);
-            String dept    = resolveEmployeeDept(empId);
-            if (submitAccessRequest(empId, empName, dept, sysBox.getValue(), lvlBox.getValue(), reason, currentUser.getFullName())) {
+            String empName = DashboardDataService.resolveEmployeeName(empId);
+            String dept    = DashboardDataService.resolveEmployeeDept(empId);
+            if (DashboardDataService.submitAccessRequest(empId, empName, dept, sysBox.getValue(), lvlBox.getValue(), reason, currentUser.getFullName())) {
                 dialog.close();
                 if (onSuccess != null) onSuccess.run();
                 showAlert("Request Submitted", "Access request for employee " + empId + " has been submitted for supervisor review.");
@@ -15872,96 +15226,10 @@ private String formatSupervisor(String firstName, String lastName) {
         dialog.show();
     }
 
-    private String resolveEmployeeName(String empId) {
-        try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            try (java.sql.PreparedStatement ps = conn.prepareStatement(
-                "SELECT CONCAT(first_name,' ',last_name) FROM employee WHERE emp_id=?")) {
-            ps.setString(1, empId);
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) return rs.getString(1);
-        }}} catch (Exception e) { /* ignore */ }
-        return empId;
-    }
 
-    private String resolveEmployeeDept(String empId) {
-        try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            try (java.sql.PreparedStatement ps = conn.prepareStatement(
-                "SELECT d.department_name FROM employee e JOIN department d ON e.department_id=d.department_id WHERE e.emp_id=?")) {
-            ps.setString(1, empId);
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) return rs.getString(1);
-        }}} catch (Exception e) { /* ignore */ }
-        return "";
-    }
 
-    private boolean submitAccessRequest(String empId, String empName, String dept,
-                                        String system, String level, String reason, String requestedBy) {
-        try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            try (java.sql.PreparedStatement ps = conn.prepareStatement(
-                "INSERT INTO it_access_request (emp_id, employee_name, department, system_name, access_level, reason, requested_by) " +
-                "VALUES (?,?,?,?,?,?,?)")) {
-            ps.setString(1, empId);
-            ps.setString(2, empName);
-            ps.setString(3, dept);
-            ps.setString(4, system);
-            ps.setString(5, level);
-            ps.setString(6, reason);
-            ps.setString(7, requestedBy);
-            return ps.executeUpdate() > 0;
-        }} catch (Exception e) {
-            log.error("[BaseDashboard] submitAccessRequest: " + e.getMessage());
-            showAlert("Error", "Could not submit access request: " + e.getMessage());
-            return false;
-        }
-    }
 
-    private java.util.List<String[]> loadAccessRequests(String statusFilter) {
-        java.util.List<String[]> list = new java.util.ArrayList<>();
-        try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            String sql = "SELECT request_id, employee_name, emp_id, department, system_name, access_level, reason, " +
-                         "requested_by, requested_at, status, reviewed_by, review_remarks " +
-                         "FROM it_access_request";
-            if (!"All".equals(statusFilter)) sql += " WHERE status=?";
-            sql += " ORDER BY requested_at DESC";
-            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
-            if (!"All".equals(statusFilter)) ps.setString(1, statusFilter);
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                list.add(new String[]{
-                    String.valueOf(rs.getInt("request_id")),
-                    rs.getString("employee_name") != null ? rs.getString("employee_name") : rs.getString("emp_id"),
-                    rs.getString("emp_id"),
-                    rs.getString("department") != null ? rs.getString("department") : "",
-                    rs.getString("system_name"),
-                    rs.getString("access_level"),
-                    rs.getString("reason") != null ? rs.getString("reason") : "",
-                    rs.getString("requested_by") != null ? rs.getString("requested_by") : "",
-                    rs.getString("requested_at") != null ? rs.getString("requested_at").toString().substring(0, 10) : "",
-                    rs.getString("status"),
-                    rs.getString("reviewed_by") != null ? rs.getString("reviewed_by") : ""
-                });
-            }
-        }}} catch (Exception e) {
-            log.error("[BaseDashboard] loadAccessRequests: " + e.getMessage());
-        }
-        return list;
-    }
 
-    private boolean applyAccessRequestDecision(String requestId, String status, String reviewer, String remarks) {
-        try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            try (java.sql.PreparedStatement ps = conn.prepareStatement(
-                "UPDATE it_access_request SET status=?, reviewed_by=?, reviewed_at=NOW(), review_remarks=? WHERE request_id=?")) {
-            ps.setString(1, status);
-            ps.setString(2, reviewer);
-            ps.setString(3, remarks);
-            ps.setInt(4, Integer.parseInt(requestId));
-            return ps.executeUpdate() > 0;
-        }} catch (Exception e) {
-            log.error("[BaseDashboard] applyAccessRequestDecision: " + e.getMessage());
-            showAlert("Error", "Could not update request: " + e.getMessage());
-            return false;
-        }
-    }
 
     /**
      * Data model for payroll adjustment records

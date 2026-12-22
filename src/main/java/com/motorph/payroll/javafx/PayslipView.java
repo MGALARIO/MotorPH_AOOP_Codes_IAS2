@@ -153,8 +153,8 @@ public class PayslipView {
 
         for (Map<String, Object> payslip : payslips) {
             String payslipNo = (String) payslip.get("payslipNo");
-            LocalDate start = ((java.sql.Date) payslip.get("periodStartDate")).toLocalDate();
-            LocalDate end   = ((java.sql.Date) payslip.get("periodEndDate")).toLocalDate();
+            LocalDate start = (LocalDate) payslip.get("periodStartDate");
+            LocalDate end   = (LocalDate) payslip.get("periodEndDate");
             String displayText = start.format(fmt) + " - " + end.format(fmt);
             payslipNoMap.put(displayText, payslipNo);
             items.add(displayText);
@@ -303,8 +303,8 @@ public class PayslipView {
         ColumnConstraints col4 = new ColumnConstraints(); col4.setPercentWidth(28);
         grid.getColumnConstraints().addAll(col1, col2, col3, col4);
 
-        java.sql.Date startDate = (java.sql.Date) currentPayslip.get("periodStartDate");
-        java.sql.Date endDate = (java.sql.Date) currentPayslip.get("periodEndDate");
+        LocalDate startDate = (LocalDate) currentPayslip.get("periodStartDate");
+        LocalDate endDate = (LocalDate) currentPayslip.get("periodEndDate");
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM dd, yyyy");
 
         String position = (String) currentPayslip.get("employeePosition");
@@ -314,13 +314,13 @@ public class PayslipView {
         addInfoLabel(grid, 0, 0, "PAYSLIP NO");
         addInfoValue(grid, 0, 1, (String) currentPayslip.get("payslipNo"));
         addInfoLabel(grid, 0, 2, "PERIOD START DATE");
-        addInfoValue(grid, 0, 3, startDate.toLocalDate().format(formatter));
+        addInfoValue(grid, 0, 3, startDate.format(formatter));
 
         // Row 1: EMPLOYEE ID | value | PERIOD END DATE | value
         addInfoLabel(grid, 1, 0, "EMPLOYEE ID");
         addInfoValue(grid, 1, 1, (String) currentPayslip.get("empId"));
         addInfoLabel(grid, 1, 2, "PERIOD END DATE");
-        addInfoValue(grid, 1, 3, endDate.toLocalDate().format(formatter));
+        addInfoValue(grid, 1, 3, endDate.format(formatter));
 
         // Row 2: EMPLOYEE NAME | value | POSITION | value
         addInfoLabel(grid, 2, 0, "EMPLOYEE NAME");
@@ -633,8 +633,8 @@ public class PayslipView {
         ColumnConstraints c4 = new ColumnConstraints(); c4.setPercentWidth(26);
         grid.getColumnConstraints().addAll(c1, c2, c3, c4);
 
-        java.sql.Date startDate = (java.sql.Date) currentPayslip.get("periodStartDate");
-        java.sql.Date endDate = (java.sql.Date) currentPayslip.get("periodEndDate");
+        LocalDate startDate = (LocalDate) currentPayslip.get("periodStartDate");
+        LocalDate endDate = (LocalDate) currentPayslip.get("periodEndDate");
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM dd, yyyy");
 
         String pos = (String) currentPayslip.get("employeePosition");
@@ -644,13 +644,13 @@ public class PayslipView {
         addPrintInfoLabel(grid, 0, 0, "PAYSLIP NO");
         addPrintInfoValue(grid, 0, 1, (String) currentPayslip.get("payslipNo"));
         addPrintInfoLabel(grid, 0, 2, "PERIOD START DATE");
-        addPrintInfoValue(grid, 0, 3, startDate.toLocalDate().format(fmt));
+        addPrintInfoValue(grid, 0, 3, startDate.format(fmt));
 
         // Row 1: EMPLOYEE ID | value | PERIOD END DATE | value
         addPrintInfoLabel(grid, 1, 0, "EMPLOYEE ID");
         addPrintInfoValue(grid, 1, 1, (String) currentPayslip.get("empId"));
         addPrintInfoLabel(grid, 1, 2, "PERIOD END DATE");
-        addPrintInfoValue(grid, 1, 3, endDate.toLocalDate().format(fmt));
+        addPrintInfoValue(grid, 1, 3, endDate.format(fmt));
 
         // Row 2: EMPLOYEE NAME | value | POSITION | value
         addPrintInfoLabel(grid, 2, 0, "EMPLOYEE NAME");

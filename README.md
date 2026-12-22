@@ -664,12 +664,12 @@ The project is assessed against a **release quality gate** framework (shift-left
 | LOG-02 | Coverage | Medium | No coverage measurement or gate (no JaCoCo) | `pom.xml` | **Fixed**: JaCoCo report + 2% ratchet floor |
 | QUA-01 | Lint | Medium | No Checkstyle/PMD/Spotless; compiler `-Xlint:none` suppresses all warnings | `pom.xml` | **Fixed**: Checkstyle (report-only) + `-Xlint:all` |
 | QUA-02 | Bug patterns | Medium | 546 SpotBugs findings: 87 resource-leak, 99 generic catches, 61 dead methods, correctness issues | codebase-wide | **Fixed**: 0 findings at Medium threshold; SpotBugs gate is blocking |
-| ARC-01 | Architecture | High | `BaseDashboard.java` is a 16,040-line class doing direct JDBC from the UI layer | `javafx/BaseDashboard.java` | Open: ArchUnit rule added (`@Disabled`); refactor plan in report |
-| ARC-02 | Architecture | Medium | `MySQLDatabaseConnection` (1,690 lines) mixes connection mgmt, DDL migration, and queries | `database/MySQLDatabaseConnection.java` | Open |
+| ARC-01 | Architecture | High | `BaseDashboard.java` is a 16,040-line class doing direct JDBC from the UI layer | `javafx/BaseDashboard.java` | Fixed: all `java.sql.*` purged from javafx layer into `DashboardDAO`/`DashboardDataService` and typed DAOs; `uiLayerDoesNotUseJdbc` ArchUnit rule enabled and green. Residual: class size only |
+| ARC-02 | Architecture | Medium | `MySQLDatabaseConnection` (1,690 lines) mixes connection mgmt, DDL migration, and queries | `database/MySQLDatabaseConnection.java` | Fixed: shrunk to 93 lines (connection lifecycle); DDL in `SchemaMigrator`, queries in `AttendanceDAO(Impl)` and the typed DAO impls |
 
 ### Key Detail
 
-**SQL injection exposure (SEC-03).** Most DAO methods correctly bind values via `PreparedStatement` `?` parameters. However, ~15 sites build SQL by concatenation. Current callers pass `LocalDate` objects and ComboBox selections (not free text), so practical exploitability today is low, but the pattern is unsafe and any future free-text caller becomes injectable.
+**SQL injection exposure (SEC-03).** At baseline, ~15 sites built SQL by concatenation; callers passed `LocalDate` objects and ComboBox selections (not free text), so practical exploitability was low, but the pattern was unsafe. **Resolved**: all value sites now bind via `PreparedStatement` `?` parameters, and the one identifier site (`runDbTableOp`) validates against an operation/table-name whitelist.
 
 **Authentication design (SEC-07).** Login uses BCrypt (`$2a$` hashes) with `checkpw`. A fallback path compares plaintext directly, then lazily upgrades the stored hash. This is a deliberate migration path for legacy rows but should be removed once all rows are hashed.
 
@@ -682,6 +682,7 @@ The project is assessed against a **release quality gate** framework (shift-left
 | Baseline audit | all | 15 findings documented; 408-test suite had 14 DB-dependent failures |
 | Remediation pass 1 | SEC-01, SEC-03, SEC-04, SEC-05, SEC-06, SEC-08, LOG-01, LOG-02, QUA-01 | Credentials externalized; SQLi sites parameterized; CVE deps upgraded; `System.exit` removed; `@RequiresDatabase` test gating; JaCoCo + Checkstyle + SpotBugs/FindSecBugs + CycloneDX + ArchUnit wired into `quality` profile; GitHub Actions CI added |
 | Remediation pass 2 | SEC-02, SEC-09, QUA-02 | Demo passwords BCrypt-hashed in SQL dumps; ~230 `System.out/err` sites migrated to SLF4J; 309 SpotBugs findings burned to 0 (JDBC try-with-resources, logged catches, dead code removal, defensive copies, documented `@SuppressFBWarnings`/`excludeFilter` for intentional patterns); quality CI job is now a blocking gate |
+| Remediation pass 3 | ARC-01, ARC-02 | All `java.sql.*` purged from the javafx layer: ~25 JDBC regions in `BaseDashboard` moved into `DashboardDAO` (exposed via `DashboardDataService`) and typed DAOs; `MySQLDatabaseConnection` split into connection lifecycle (93 lines) + `SchemaMigrator` (DDL) + `AttendanceDAO(Impl)` (queries); DAO row maps now return `java.time` types; `SystemMonitorService` extracted; `uiLayerDoesNotUseJdbc` ArchUnit rule enabled and green |
 
 ### How to Run the Gates
 

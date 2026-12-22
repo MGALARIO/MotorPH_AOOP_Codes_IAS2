@@ -20,7 +20,6 @@ import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.Priority;
 
 import java.net.URL;
-import java.sql.*;
 import java.util.Map;
 import java.util.ResourceBundle;
 
@@ -503,19 +502,7 @@ public class EmployeeProfileController implements Initializable {
         }
     }
     
-    private java.sql.Date getDateSafely(Map<String, Object> data, String key) {
-        try {
-            Object value = data.get(key);
-            if (value == null) return null;
-            if (value instanceof java.sql.Date) {
-                return (java.sql.Date) value;
-            }
-            return java.sql.Date.valueOf(value.toString());
-        } catch (Exception e) {
-            return null;
-        }
-    }
-    
+
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Error");

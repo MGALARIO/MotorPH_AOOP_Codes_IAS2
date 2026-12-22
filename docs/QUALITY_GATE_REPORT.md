@@ -140,21 +140,23 @@ The second remediation pass cleared every remaining non-security finding:
 |---|---|---|---|
 | QUA-02 | SpotBugs non-security findings | Medium | **CLOSED**: 309 burned to 0 (see 1.5b); quality job is now a blocking gate |
 | SEC-02 | Plaintext demo passwords in SQL dumps | Medium | **FIXED**: demo rows now store a BCrypt hash of `Password@123`; `DEFAULT 'password123'` columns updated. Rotate before production use |
-| ARC-01 | `BaseDashboard.java` = 16,040 lines, direct JDBC from UI | High | OPEN: multi-step refactor, see below |
-| ARC-02 | `MySQLDatabaseConnection` mixes pooling, DDL migration, queries | Medium | OPEN: split into ConnectionProvider + SchemaMigrator |
+| ARC-01 | `BaseDashboard.java` = 16,040 lines, direct JDBC from UI | High | **CLOSED (layering)**: every `java.sql.*` call moved to `DashboardDAO`/typed DAOs; `uiLayerDoesNotUseJdbc` enabled and green. Residual: the class is still ~16k lines of view-building code (size debt only, tracked below) |
+| ARC-02 | `MySQLDatabaseConnection` mixes pooling, DDL migration, queries | Medium | **CLOSED**: 1,690 -> 93 lines (connection lifecycle only); DDL moved to `SchemaMigrator`, queries to `AttendanceDAO(Impl)`, `PayslipDAOImpl`, `PayrollDAOImpl`, `EmployeeDAOImpl.getFullProfileMap` |
 | SEC-07 | Plaintext password fallback path in `authenticate` | Low | OPEN (accepted): lazily upgrades legacy rows to BCrypt; remove once every credential row is hashed |
 | LOG-03 | ~230 `System.out/err` prints | Medium | **CLOSED**: migrated to SLF4J loggers |
 | QUA-04 | Test coverage ~2.3% line (UI layer untested) | Medium | OPEN: JaCoCo ratchet floor in place; raise as tests are added |
 | OPS-05 | OWASP Dependency-Check | Low | OPEN: wired but skipped until `NVD_API_KEY` secret is set |
 
-### BaseDashboard refactor plan (ARC-01)
+### ARC-01 remediation detail (completed)
 
-The class is ~47% of the codebase and mixes: FXML-free view building, JDBC queries, background threading, and domain logic for ~10 feature areas. Suggested decomposition, one bounded step per feature:
+Steps 2-4 of the original plan are done:
 
-1. Extract each feature area into its own controller/view class behind `BaseDashboard`'s navigation: AttendanceView, LeaveView, PayrollView, PayslipView, ReportsView, ItTicketsView, AdminUsersView, SystemMonitorView.
-2. Move every `java.sql.*` call in those views down into `DashboardDAO` (or a new per-feature DAO) behind the existing `DashboardDataService` facade. The ArchUnit test then becomes enforceable.
-3. Convert the two ad-hoc `Runtime.getRuntime()` system-monitor reads into a small `SystemMonitorService`.
-4. Only then remove the `@Disabled` on `uiLayerDoesNotUseJdbc`.
+- Every `java.sql.*` call in the `javafx` package (25 regions in `BaseDashboard`, plus cast sites in `PayslipView`/`EmployeeProfileController`) moved into `DashboardDAO` behind the `DashboardDataService` facade, or into typed DAOs (`EmployeeDAOImpl.getFullProfileMap`).
+- DAO row maps now carry `java.time.LocalDate`/`LocalTime` instead of `java.sql.Date`/`Time`, so UI cast sites use `java.time` only. Producers: `AttendanceDAOImpl`, `PayslipDAOImpl`, `PayrollDAOImpl`.
+- `Runtime.getRuntime()` reads moved to new `com.motorph.payroll.service.SystemMonitorService` (`getHeapUsageMb`, `getAvailableProcessors`).
+- `uiLayerDoesNotUseJdbc` is enabled and green; `daoLayerDoesNotDependOnUi` also green.
+
+Residual (accepted size debt): `BaseDashboard` is still one ~16k-line class building ~10 feature views programmatically. The boundary violation is closed; remaining work is splitting view-building code into per-feature view classes (pure refactor, no layering impact).
 
 ---
 

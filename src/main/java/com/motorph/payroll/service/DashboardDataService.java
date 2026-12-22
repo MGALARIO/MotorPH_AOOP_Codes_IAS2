@@ -316,4 +316,123 @@ public final class DashboardDataService {
         DashboardDAO.resetFailedAttempts(empId);
     }
 
+
+    // ======================================================================
+    // Facade delegates for methods migrated out of BaseDashboard.
+    // ======================================================================
+
+    public static boolean analyzeTable(String tableName) {
+        return DashboardDAO.analyzeTable(tableName);
+    }
+
+    public static java.util.List<String[]> getDbTableStats() {
+        return DashboardDAO.getDbTableStats();
+    }
+
+    public static String runDbTableOp(String op, String tableName) {
+        return DashboardDAO.runDbTableOp(op, tableName);
+    }
+
+    public static int purgeOldAuditLogs() {
+        return DashboardDAO.purgeOldAuditLogs();
+    }
+
+    public static int getAuditLogCount() {
+        return DashboardDAO.getAuditLogCount();
+    }
+
+    public static void ensureEmployeeRelationsTable() {
+        DashboardDAO.ensureEmployeeRelationsTable();
+    }
+
+    public static java.util.List<String[]> getEmployeeRelationsRows() {
+        return DashboardDAO.getEmployeeRelationsRows();
+    }
+
+    public static void insertERCase(String empId, String type, String subject, String severity,
+                                    String status, String description, String actionTaken,
+                                    String loggedBy) {
+        DashboardDAO.insertERCase(empId, type, subject, severity, status, description, actionTaken, loggedBy);
+    }
+
+    public static void updateERCase(String erId, String type, String subject, String severity,
+                                    String status, String description, String actionTaken) {
+        DashboardDAO.updateERCase(erId, type, subject, severity, status, description, actionTaken);
+    }
+
+    public static void updatePayDisputeStatus(int disputeId, String status, String resolutionNotes) {
+        DashboardDAO.updatePayDisputeStatus(disputeId, status, resolutionNotes);
+    }
+
+    public static long[] getERStatusCounts(String empId) {
+        return DashboardDAO.getERStatusCounts(empId);
+    }
+
+    public static java.util.List<String[]> getERHistoryRows(String empId, String statusFilter) {
+        return DashboardDAO.getERHistoryRows(empId, statusFilter);
+    }
+
+    public static void ensurePerformanceReviewsTable() {
+        DashboardDAO.ensurePerformanceReviewsTable();
+    }
+
+    public static java.util.List<String[]> getPerformanceReviewRows(String period) {
+        return DashboardDAO.getPerformanceReviewRows(period);
+    }
+
+    public static String getEmployeeDepartmentName(String empId) {
+        return DashboardDAO.getEmployeeDepartmentName(empId);
+    }
+
+    public static String[] getPerformanceReview(String empId, String period) {
+        return DashboardDAO.getPerformanceReview(empId, period);
+    }
+
+    public static void savePerformanceReview(boolean isEdit, String rating, int att, int prod,
+                                             int team, String comments, String goals,
+                                             String reviewerId, String empId, String period) {
+        DashboardDAO.savePerformanceReview(isEdit, rating, att, prod, team, comments, goals,
+            reviewerId, empId, period);
+    }
+
+    public static void ensurePayslipApprovalColumns() {
+        DashboardDAO.ensurePayslipApprovalColumns();
+    }
+
+    public static java.util.List<String[]> getPayslipsForApproval() {
+        return DashboardDAO.getPayslipsForApproval();
+    }
+
+    public static boolean applyPayslipApproval(String payslipNo, String empId, String status, String approver) {
+        return DashboardDAO.applyPayslipApproval(payslipNo, empId, status, approver);
+    }
+
+    public static void ensureAccessRequestTable() {
+        DashboardDAO.ensureAccessRequestTable();
+    }
+
+    public static String resolveEmployeeName(String empId) {
+        return DashboardDAO.resolveEmployeeName(empId);
+    }
+
+    public static String resolveEmployeeDept(String empId) {
+        return DashboardDAO.resolveEmployeeDept(empId);
+    }
+
+    public static boolean submitAccessRequest(String empId, String empName, String dept,
+                                              String system, String level, String reason, String requestedBy) {
+        return DashboardDAO.submitAccessRequest(empId, empName, dept, system, level, reason, requestedBy);
+    }
+
+    public static java.util.List<String[]> getAccessRequests(String statusFilter) {
+        return DashboardDAO.getAccessRequests(statusFilter);
+    }
+
+    public static boolean applyAccessRequestDecision(String requestId, String status, String reviewer, String remarks) {
+        return DashboardDAO.applyAccessRequestDecision(requestId, status, reviewer, remarks);
+    }
+
+    public static java.util.List<String[]> getDepartmentBudgetRows(int year) {
+        return DashboardDAO.getDepartmentBudgetRows(year);
+    }
 }

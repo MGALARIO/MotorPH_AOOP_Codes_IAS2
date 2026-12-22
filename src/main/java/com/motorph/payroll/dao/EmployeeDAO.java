@@ -83,4 +83,11 @@ public interface EmployeeDAO {
 
     /** Returns supervisor-eligible employees for a specific department as [empId, fullName] rows. */
     List<String[]> getSupervisorsByDept(String dept) throws Exception;
+
+    /**
+     * Returns the full profile view of one employee (personal info, address,
+     * government IDs, compensation) as a display-ready map. Salary keys hold
+     * raw decimal strings; callers format for display.
+     */
+    Map<String, String> getFullProfileMap(String employeeId) throws Exception;
 }

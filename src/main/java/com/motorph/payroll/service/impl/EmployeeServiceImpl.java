@@ -1,7 +1,9 @@
 package com.motorph.payroll.service.impl;
 
 import com.motorph.payroll.service.EmployeeService;
+import com.motorph.payroll.dao.AttendanceDAO;
 import com.motorph.payroll.dao.EmployeeDAO;
+import com.motorph.payroll.dao.impl.AttendanceDAOImpl;
 import com.motorph.payroll.dao.impl.EmployeeDAOImpl;
 import com.motorph.payroll.database.IDatabaseConnection;
 import com.motorph.payroll.database.MySQLDatabaseConnection;
@@ -14,22 +16,17 @@ import java.util.Map;
 /**
  * Implementation of EmployeeService
  * Handles employee-related business logic; delegates persistence to
- * {@link EmployeeDAO} rather than calling {@code IDatabaseConnection}
- * directly. The one exception is {@link #getAttendanceSummary}, which
- * still calls {@code IDatabaseConnection}'s attendance methods directly
- * &mdash; those are genuinely attendance data, not employee data, and
- * there is no {@code AttendanceDAO} yet to route through. That gap is
- * tracked separately rather than folded into {@code EmployeeDAO}.
+ * {@link EmployeeDAO} and attendance-derived reads to {@link AttendanceDAO}.
  */
 public class EmployeeServiceImpl implements EmployeeService {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(EmployeeServiceImpl.class);
 
 
     private final EmployeeDAO employeeDAO;
-    private final IDatabaseConnection databaseConnection;
+    private final AttendanceDAO attendanceDAO;
 
     public EmployeeServiceImpl(IDatabaseConnection databaseConnection) {
-        this.databaseConnection = databaseConnection;
+        this.attendanceDAO = new AttendanceDAOImpl(databaseConnection);
         this.employeeDAO = (databaseConnection instanceof MySQLDatabaseConnection)
             ? new EmployeeDAOImpl((MySQLDatabaseConnection) databaseConnection)
             : new EmployeeDAOImpl();
@@ -117,15 +114,12 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     public Map<String, Object> getAttendanceSummary(String employeeId, LocalDate startDate, LocalDate endDate) {
-        // NOTE: intentionally still calls IDatabaseConnection directly.
-        // This is attendance data, not employee data, and there is no
-        // AttendanceDAO yet (see Milestone 1 Design Log open question).
         Map<String, Object> summary = new java.util.HashMap<>();
 
         try {
-            int daysWorked = databaseConnection.getActualDaysWorked(employeeId, startDate, endDate);
-            double overtimeHours = databaseConnection.getActualOvertimeHours(employeeId, startDate, endDate);
-            int lateMinutes = databaseConnection.getActualLateMinutes(employeeId, startDate, endDate);
+            int daysWorked = attendanceDAO.getActualDaysWorked(employeeId, startDate, endDate);
+            double overtimeHours = attendanceDAO.getActualOvertimeHours(employeeId, startDate, endDate);
+            int lateMinutes = attendanceDAO.getActualLateMinutes(employeeId, startDate, endDate);
 
             summary.put("daysWorked", daysWorked);
             summary.put("overtimeHours", overtimeHours);

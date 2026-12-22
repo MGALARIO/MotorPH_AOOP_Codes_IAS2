@@ -1,7 +1,9 @@
 package com.motorph.payroll.service;
 
+import com.motorph.payroll.dao.AttendanceDAO;
 import com.motorph.payroll.database.IDatabaseConnection;
 import com.motorph.payroll.service.impl.PayrollServiceImpl;
+import com.motorph.payroll.service.impl.PhilippineDeductionCalculator;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -78,6 +80,13 @@ public class PayrollServiceTest {
             IDatabaseConnection.class.getClassLoader(),
             new Class<?>[] {IDatabaseConnection.class},
             (proxy, method, args) -> {
+                throw new UnsupportedOperationException(method.getName());
+            }
+        );
+        AttendanceDAO attendance = (AttendanceDAO) Proxy.newProxyInstance(
+            AttendanceDAO.class.getClassLoader(),
+            new Class<?>[] {AttendanceDAO.class},
+            (proxy, method, args) -> {
                 if ("getHolidaysInPeriod".equals(method.getName())) {
                     return holidays;
                 }
@@ -87,7 +96,7 @@ public class PayrollServiceTest {
                 throw new UnsupportedOperationException(method.getName());
             }
         );
-        PayrollService service = new PayrollServiceImpl(database);
+        PayrollService service = new PayrollServiceImpl(database, new PhilippineDeductionCalculator(), attendance);
 
         assertEquals(1_300.0,
             service.calculateHolidayPay("10001", regularHoliday, unworkedSpecialHoliday, 1_000.0),

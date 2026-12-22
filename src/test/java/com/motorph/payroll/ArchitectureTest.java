@@ -3,7 +3,6 @@ package com.motorph.payroll;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -11,11 +10,9 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 /**
  * Layering rules (release gate 22).
  *
- * BASELINE VIOLATION: BaseDashboard currently performs direct JDBC
- * (java.sql.*) from the javafx UI package. This test is disabled until
- * the UI layer stops bypassing the DAO/service layers. Enable it by
- * removing @Disabled after the BaseDashboard refactor; it will then
- * prevent regressions.
+ * The javafx UI layer must not access java.sql directly; all persistence
+ * goes through the service/DAO layers. This rule was enabled after the
+ * BaseDashboard JDBC purge (ARC-01) and now prevents regressions.
  */
 class ArchitectureTest {
 
@@ -33,7 +30,6 @@ class ArchitectureTest {
             .as("DAO layer must not depend on the UI layer");
 
     @Test
-    @Disabled("Baseline violation: BaseDashboard calls java.sql directly. Enable after refactor.")
     void uiLayerDoesNotUseJdbc() {
         UI_MUST_NOT_ACCESS_JDBC.check(CLASSES);
     }

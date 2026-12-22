@@ -2474,4 +2474,716 @@ public final class DashboardDAO {
             log.error("Warning: could not reset failed attempts: " + ex.getMessage());
         }
     }
+
+    // ======================================================================
+    // Methods migrated out of BaseDashboard (javafx layer) so that the UI
+    // layer no longer contains direct JDBC code.
+    // ======================================================================
+
+    /** Runs ANALYZE TABLE on a single whitelisted table name. */
+    public static boolean analyzeTable(String tableName) {
+        if (tableName == null || !tableName.matches("[a-zA-Z_][a-zA-Z0-9_]*")) return false;
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return false;
+            try (java.sql.Statement st = c.createStatement()) {
+                st.execute("ANALYZE TABLE `" + tableName + "`");
+            }
+            return true;
+        } catch (Exception ex) {
+            log.error("Analyze error on " + tableName + ": " + ex.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Returns raw stats per table: {tableName, engine, rowCount, sizeBytes}.
+     * Formatting is left to the caller.
+     */
+    public static java.util.List<String[]> getDbTableStats() {
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return rows;
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                "SELECT TABLE_NAME, ENGINE, " +
+                "COALESCE(TABLE_ROWS,0) AS tbl_rows, " +
+                "COALESCE(DATA_LENGTH+INDEX_LENGTH,0) AS tbl_size " +
+                "FROM INFORMATION_SCHEMA.TABLES " +
+                "WHERE TABLE_SCHEMA = DATABASE() " +
+                "ORDER BY TABLE_NAME");
+                 java.sql.ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new String[]{
+                        rs.getString("TABLE_NAME"),
+                        rs.getString("ENGINE") != null ? rs.getString("ENGINE") : "\u2014",
+                        String.valueOf(rs.getLong("tbl_rows")),
+                        String.valueOf(rs.getLong("tbl_size"))
+                    });
+                }
+            }
+        } catch (Exception ex) {
+            log.error("DB Admin loader error: " + ex.getMessage());
+        }
+        return rows;
+    }
+
+    /**
+     * Runs ANALYZE/OPTIMIZE/CHECK/REPAIR on a whitelisted table identifier.
+     * Returns the MySQL Msg_text or an error string.
+     */
+    public static String runDbTableOp(String op, String tableName) {
+        boolean validOp = "ANALYZE".equals(op) || "OPTIMIZE".equals(op) ||
+                          "CHECK".equals(op) || "REPAIR".equals(op);
+        boolean validTable = tableName != null &&
+                             tableName.matches("[a-zA-Z_][a-zA-Z0-9_]*");
+        if (!validOp || !validTable) return "Invalid operation or table name";
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return "No connection";
+            try (java.sql.Statement st = c.createStatement();
+                 java.sql.ResultSet rs = st.executeQuery(op + " TABLE `" + tableName + "`")) {
+                if (rs.next()) {
+                    String msg = rs.getString("Msg_text");
+                    if (msg != null) return msg;
+                }
+            }
+        } catch (Exception ex) {
+            return "Error: " + ex.getMessage();
+        }
+        return "OK";
+    }
+
+    /** Deletes audit log entries older than 90 days. Returns rows deleted. */
+    public static int purgeOldAuditLogs() {
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return 0;
+            try (java.sql.Statement st = c.createStatement()) {
+                return st.executeUpdate(
+                    "DELETE FROM system_audit_log " +
+                    "WHERE performed_at < DATE_SUB(NOW(), INTERVAL 90 DAY)");
+            }
+        } catch (Exception ex) {
+            log.error("Audit purge error: " + ex.getMessage());
+            return 0;
+        }
+    }
+
+    /** Total row count of system_audit_log (0 on error). */
+    public static int getAuditLogCount() {
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return 0;
+            try (java.sql.Statement st = c.createStatement();
+                 java.sql.ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM system_audit_log")) {
+                if (rs.next()) return rs.getInt(1);
+            }
+        } catch (Exception ex) {
+            log.error("Audit count error: " + ex.getMessage());
+        }
+        return 0;
+    }
+
+    // ======================================================================
+    // Employee Relations
+    // ======================================================================
+
+    public static void ensureEmployeeRelationsTable() {
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return;
+            try (java.sql.Statement st = c.createStatement()) { st.execute(
+                "CREATE TABLE IF NOT EXISTS employee_relations (" +
+                "  er_id          INT AUTO_INCREMENT PRIMARY KEY," +
+                "  emp_id         VARCHAR(20) NOT NULL," +
+                "  er_type        VARCHAR(30) NOT NULL," +
+                "  subject        VARCHAR(255) NOT NULL," +
+                "  severity       VARCHAR(20)," +
+                "  status         VARCHAR(20) DEFAULT 'Open'," +
+                "  description    TEXT," +
+                "  action_taken   TEXT," +
+                "  logged_by      VARCHAR(20)," +
+                "  logged_date    DATE DEFAULT (CURDATE())," +
+                "  resolution_date DATE," +
+                "  updated_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" +
+                ")"); }
+        } catch (Exception ex) {
+            log.error("ensureEmployeeRelationsTable error: " + ex.getMessage());
+        }
+    }
+
+    /**
+     * Combined rows for the ER case table: employee_relations rows plus
+     * payslip_dispute rows tagged "PD-<id>" and er_type "Pay Dispute".
+     * Each row: {id, empName, type, subject, severity, status, date, description, actionOrAttachments, empId}
+     */
+    public static java.util.List<String[]> getEmployeeRelationsRows() {
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return rows;
+            try (java.sql.Statement st1 = c.createStatement();
+                 java.sql.ResultSet rs = st1.executeQuery(
+                    "SELECT er.er_id, " +
+                    "CONCAT(e.first_name,' ',e.last_name) AS emp_name, " +
+                    "er.er_type, er.subject, " +
+                    "COALESCE(er.severity,'\u2014') AS severity, " +
+                    "er.status, " +
+                    "DATE_FORMAT(er.logged_date,'%Y-%m-%d') AS logged_date, " +
+                    "er.description, er.action_taken, er.emp_id " +
+                    "FROM employee_relations er " +
+                    "JOIN employee e ON er.emp_id = e.emp_id " +
+                    "ORDER BY er.logged_date DESC, er.er_id DESC")) {
+                while (rs.next()) rows.add(new String[]{
+                    String.valueOf(rs.getInt("er_id")),
+                    rs.getString("emp_name"),
+                    rs.getString("er_type"),
+                    rs.getString("subject"),
+                    rs.getString("severity"),
+                    rs.getString("status"),
+                    rs.getString("logged_date"),
+                    rs.getString("description"),
+                    rs.getString("action_taken"),
+                    rs.getString("emp_id")
+                });
+            }
+            try (java.sql.Statement st2 = c.createStatement();
+                 java.sql.ResultSet rs2 = st2.executeQuery(
+                    "SELECT pd.dispute_id, " +
+                    "CONCAT(e.first_name,' ',e.last_name) AS emp_name, " +
+                    "pd.payslip_no, pd.reason, pd.status, " +
+                    "DATE_FORMAT(pd.submitted_at,'%Y-%m-%d') AS submitted_at, " +
+                    "pd.attachments, pd.emp_id " +
+                    "FROM payslip_dispute pd " +
+                    "JOIN employee e ON pd.emp_id = e.emp_id " +
+                    "ORDER BY pd.submitted_at DESC, pd.dispute_id DESC")) {
+                while (rs2.next()) rows.add(new String[]{
+                    "PD-" + rs2.getInt("dispute_id"),
+                    rs2.getString("emp_name"),
+                    "Pay Dispute",
+                    "Payslip: " + rs2.getString("payslip_no"),
+                    "\u2014",
+                    rs2.getString("status"),
+                    rs2.getString("submitted_at"),
+                    rs2.getString("reason"),
+                    rs2.getString("attachments"),
+                    rs2.getString("emp_id")
+                });
+            }
+        } catch (Exception ex) {
+            log.error("ER load error: " + ex.getMessage());
+        }
+        return rows;
+    }
+
+    public static void insertERCase(String empId, String type, String subject, String severity,
+                                    String status, String description, String actionTaken,
+                                    String loggedBy) {
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return;
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO employee_relations " +
+                "(emp_id, er_type, subject, severity, status, description, " +
+                "action_taken, logged_by, logged_date) " +
+                "VALUES (?,?,?,?,?,?,?,?,CURDATE())")) {
+            ps.setString(1, empId);   ps.setString(2, type);
+            ps.setString(3, subject); ps.setString(4, "\u2014".equals(severity) ? null : severity);
+            ps.setString(5, status);  ps.setString(6, description == null || description.isEmpty() ? null : description);
+            ps.setString(7, actionTaken == null || actionTaken.isEmpty() ? null : actionTaken);
+            ps.setString(8, loggedBy);
+            ps.executeUpdate();
+        }} catch (Exception ex) {
+            log.error("ER save error: " + ex.getMessage());
+        }
+    }
+
+    public static void updateERCase(String erId, String type, String subject, String severity,
+                                    String status, String description, String actionTaken) {
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return;
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                "UPDATE employee_relations SET er_type=?, subject=?, " +
+                "severity=?, status=?, description=?, action_taken=?, " +
+                "resolution_date=CASE WHEN ? IN ('Resolved','Closed') " +
+                "  THEN CURDATE() ELSE resolution_date END " +
+                "WHERE er_id=?")) {
+            ps.setString(1, type);   ps.setString(2, subject);
+            ps.setString(3, "\u2014".equals(severity) ? null : severity);
+            ps.setString(4, status); ps.setString(5, description == null || description.isEmpty() ? null : description);
+            ps.setString(6, actionTaken == null || actionTaken.isEmpty() ? null : actionTaken);
+            ps.setString(7, status); ps.setString(8, erId);
+            ps.executeUpdate();
+        }} catch (Exception ex) {
+            log.error("ER save error: " + ex.getMessage());
+        }
+    }
+
+    public static void updatePayDisputeStatus(int disputeId, String status, String resolutionNotes) {
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return;
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                "UPDATE payslip_dispute SET status=?, resolution_notes=?, " +
+                "resolution_date=CASE WHEN ? IN ('Resolved','Rejected') " +
+                "  THEN CURDATE() ELSE resolution_date END " +
+                "WHERE dispute_id=?")) {
+            ps.setString(1, status);
+            ps.setString(2, resolutionNotes == null || resolutionNotes.isEmpty() ? null : resolutionNotes);
+            ps.setString(3, status);
+            ps.setInt(4, disputeId);
+            ps.executeUpdate();
+        }} catch (Exception ex) {
+            log.error("Pay dispute save error: " + ex.getMessage());
+        }
+    }
+
+    /** Per-status counts of an employee's ER cases: [open, inProgress, resolvedOrClosed]. */
+    public static long[] getERStatusCounts(String empId) {
+        long[] counts = new long[3];
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return counts;
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                "SELECT status, COUNT(*) AS cnt FROM employee_relations " +
+                "WHERE emp_id=? GROUP BY status")) {
+            ps.setString(1, empId);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String s = rs.getString("status");
+                    long n   = rs.getLong("cnt");
+                    if ("Open".equals(s))                                counts[0]  = n;
+                    else if ("In Progress".equals(s))                    counts[1]  = n;
+                    else if ("Resolved".equals(s) || "Closed".equals(s)) counts[2] += n;
+                }
+            }}
+        } catch (Exception ex) {
+            log.error("ER status counts error: " + ex.getMessage());
+        }
+        return counts;
+    }
+
+    /**
+     * ER case history for one employee. statusFilter "All" or null returns all.
+     * Each row: {erId, type, subject, severity, status, loggedDate, actionTaken}
+     */
+    public static java.util.List<String[]> getERHistoryRows(String empId, String statusFilter) {
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        boolean filterStatus = statusFilter != null && !"All".equals(statusFilter);
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return rows;
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                    "SELECT er_id, er_type, subject, " +
+                    "COALESCE(severity,'\u2014'), status, " +
+                    "DATE_FORMAT(logged_date,'%Y-%m-%d'), " +
+                    "COALESCE(action_taken,'\u2014') " +
+                    "FROM employee_relations WHERE emp_id=?" +
+                    (filterStatus ? " AND er.status=?" : "") +
+                    " ORDER BY logged_date DESC, er_id DESC")) {
+                ps.setString(1, empId);
+                if (filterStatus) ps.setString(2, statusFilter);
+                try (java.sql.ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) rows.add(new String[]{
+                        String.valueOf(rs.getInt(1)), rs.getString(2),
+                        rs.getString(3), rs.getString(4), rs.getString(5),
+                        rs.getString(6), rs.getString(7)
+                    });
+                }
+            }
+        } catch (Exception ex) {
+            log.error("HR tab load error: " + ex.getMessage());
+        }
+        return rows;
+    }
+
+    // ======================================================================
+    // Performance Reviews
+    // ======================================================================
+
+    public static void ensurePerformanceReviewsTable() {
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return;
+            try (java.sql.Statement st = c.createStatement()) { st.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS performance_reviews (" +
+                "  review_id          INT AUTO_INCREMENT PRIMARY KEY," +
+                "  emp_id             VARCHAR(20) NOT NULL," +
+                "  reviewer_id        VARCHAR(20)," +
+                "  review_period      VARCHAR(20)," +
+                "  overall_rating     VARCHAR(30)," +
+                "  attendance_score   INT DEFAULT 0," +
+                "  productivity_score INT DEFAULT 0," +
+                "  teamwork_score     INT DEFAULT 0," +
+                "  comments           TEXT," +
+                "  goals              TEXT," +
+                "  review_status      VARCHAR(20) DEFAULT 'Submitted'," +
+                "  reviewed_at        DATETIME DEFAULT CURRENT_TIMESTAMP," +
+                "  UNIQUE KEY uq_emp_period (emp_id, review_period)" +
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
+        } catch (Exception ex) {
+            log.error("ensurePerformanceReviewsTable error: " + ex.getMessage());
+        }
+    }
+
+    /**
+     * Review table rows for a period.
+     * Each row: {empId, empName, position, department, rating, status}
+     */
+    public static java.util.List<String[]> getPerformanceReviewRows(String period) {
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return rows;
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                "SELECT e.emp_id, " +
+                "CONCAT(e.first_name,' ',e.last_name) AS emp_name, " +
+                "COALESCE(jp.position_name,'') AS pos, " +
+                "COALESCE(d.department_name,'') AS dept, " +
+                "COALESCE(pr.overall_rating,'\u2014') AS rating, " +
+                "CASE WHEN pr.review_id IS NOT NULL " +
+                "  THEN 'Reviewed' ELSE 'Pending' END AS status " +
+                "FROM employee e " +
+                "LEFT JOIN job_position jp ON e.position_id = jp.position_id " +
+                "LEFT JOIN department d ON e.department_id = d.department_id " +
+                "LEFT JOIN performance_reviews pr " +
+                "  ON e.emp_id = pr.emp_id AND pr.review_period = ? " +
+                "ORDER BY e.last_name")) {
+            ps.setString(1, period);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) rows.add(new String[]{
+                    rs.getString("emp_id"), rs.getString("emp_name"),
+                    rs.getString("pos"),    rs.getString("dept"),
+                    rs.getString("rating"), rs.getString("status")
+                });
+            }}
+        } catch (Exception ex) {
+            log.error("Error loading performance reviews: " + ex.getMessage());
+        }
+        return rows;
+    }
+
+    /** Department name of an employee, or null. */
+    public static String getEmployeeDepartmentName(String empId) {
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return null;
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                "SELECT d.department_name FROM employee e " +
+                "JOIN department d ON e.department_id = d.department_id " +
+                "WHERE e.emp_id = ?")) {
+            ps.setString(1, empId);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getString(1);
+            }}
+        } catch (Exception ex) {
+            log.error("Department lookup error: " + ex.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * Existing review for edit, or null.
+     * Returns {overallRating, attendanceScore, productivityScore, teamworkScore, comments, goals}
+     */
+    public static String[] getPerformanceReview(String empId, String period) {
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return null;
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                "SELECT overall_rating, attendance_score, productivity_score, " +
+                "teamwork_score, comments, goals " +
+                "FROM performance_reviews WHERE emp_id=? AND review_period=?")) {
+            ps.setString(1, empId); ps.setString(2, period);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new String[]{
+                        rs.getString("overall_rating"),
+                        String.valueOf(rs.getInt("attendance_score")),
+                        String.valueOf(rs.getInt("productivity_score")),
+                        String.valueOf(rs.getInt("teamwork_score")),
+                        rs.getString("comments"),
+                        rs.getString("goals")
+                    };
+                }
+            }}
+        } catch (Exception ex) {
+            log.error("Review load error: " + ex.getMessage());
+        }
+        return null;
+    }
+
+    public static void savePerformanceReview(boolean isEdit, String rating, int att, int prod,
+                                             int team, String comments, String goals,
+                                             String reviewerId, String empId, String period) {
+        String sql = isEdit
+            ? "UPDATE performance_reviews SET overall_rating=?," +
+              " attendance_score=?, productivity_score=?, teamwork_score=?," +
+              " comments=?, goals=?, reviewer_id=?, reviewed_at=NOW()" +
+              " WHERE emp_id=? AND review_period=?"
+            : "INSERT INTO performance_reviews" +
+              " (overall_rating, attendance_score, productivity_score," +
+              "  teamwork_score, comments, goals, reviewer_id, emp_id," +
+              "  review_period) VALUES (?,?,?,?,?,?,?,?,?)";
+        try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (c == null) return;
+            try (java.sql.PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, rating);
+            ps.setInt(2, att); ps.setInt(3, prod); ps.setInt(4, team);
+            ps.setString(5, comments); ps.setString(6, goals);
+            ps.setString(7, reviewerId);
+            ps.setString(8, empId); ps.setString(9, period);
+            ps.executeUpdate();
+        }} catch (Exception ex) {
+            log.error("Review save error: " + ex.getMessage());
+        }
+    }
+
+    // ======================================================================
+    // Payslip Approval
+    // ======================================================================
+
+    public static void ensurePayslipApprovalColumns() {
+        try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (conn == null) return;
+            try (java.sql.Statement st = conn.createStatement();
+                 java.sql.ResultSet rs = st.executeQuery(
+                    "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS " +
+                    "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'employee_payslip' AND COLUMN_NAME = 'approval_status'")) {
+                rs.next();
+                if (rs.getInt(1) == 0) {
+                    try (java.sql.Statement s1 = conn.createStatement()) { s1.executeUpdate(
+                        "ALTER TABLE employee_payslip ADD COLUMN approval_status VARCHAR(20) DEFAULT 'Pending'"); }
+                    try (java.sql.Statement s2 = conn.createStatement()) { s2.executeUpdate(
+                        "ALTER TABLE employee_payslip ADD COLUMN approved_by VARCHAR(100)"); }
+                    try (java.sql.Statement s3 = conn.createStatement()) { s3.executeUpdate(
+                        "ALTER TABLE employee_payslip ADD COLUMN approval_date DATETIME"); }
+                }
+            }
+        } catch (Exception e) {
+            log.error("ensurePayslipApprovalColumns: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Payslip rows for the approval table.
+     * Each row: {payslipNo, empId, employeeName, position, department, period, gross, net, generatedBy, approvalStatus, approvedBy}
+     */
+    public static java.util.List<String[]> getPayslipsForApproval() {
+        java.util.List<String[]> list = new java.util.ArrayList<>();
+        try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (conn == null) return list;
+            try (java.sql.Statement st = conn.createStatement();
+                 java.sql.ResultSet rs = st.executeQuery(
+                    "SELECT ep.payslip_no, ep.emp_id, ep.employee_name, ep.employee_position, ep.department, " +
+                    "CONCAT(DATE_FORMAT(ep.period_start_date,'%b %d'),' - ',DATE_FORMAT(ep.period_end_date,'%b %d, %Y')) AS period, " +
+                    "ep.gross_income, ep.take_home_pay, ep.generated_by, " +
+                    "COALESCE(ep.approval_status,'Pending') AS approval_status, " +
+                    "ep.approved_by " +
+                    "FROM employee_payslip ep " +
+                    "ORDER BY ep.period_end_date DESC, ep.employee_name ASC")) {
+                while (rs.next()) {
+                    list.add(new String[]{
+                        rs.getString("payslip_no"),
+                        rs.getString("emp_id"),
+                        rs.getString("employee_name"),
+                        rs.getString("employee_position"),
+                        rs.getString("department"),
+                        rs.getString("period"),
+                        String.format("%.2f", rs.getDouble("gross_income")),
+                        String.format("%.2f", rs.getDouble("take_home_pay")),
+                        rs.getString("generated_by") != null ? rs.getString("generated_by") : "System",
+                        rs.getString("approval_status"),
+                        rs.getString("approved_by") != null ? rs.getString("approved_by") : ""
+                    });
+                }
+            }
+        } catch (Exception e) {
+            log.error("getPayslipsForApproval: " + e.getMessage());
+        }
+        return list;
+    }
+
+    public static boolean applyPayslipApproval(String payslipNo, String empId, String status, String approver) {
+        try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (conn == null) return false;
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "UPDATE employee_payslip SET approval_status=?, approved_by=?, approval_date=NOW() " +
+                "WHERE payslip_no=? AND emp_id=?")) {
+            ps.setString(1, status);
+            ps.setString(2, approver);
+            ps.setString(3, payslipNo);
+            ps.setString(4, empId);
+            return ps.executeUpdate() > 0;
+        }} catch (Exception e) {
+            log.error("applyPayslipApproval: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // ======================================================================
+    // IT Access Requests
+    // ======================================================================
+
+    public static void ensureAccessRequestTable() {
+        try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (conn == null) return;
+            try (java.sql.Statement st = conn.createStatement()) { st.executeUpdate(
+                "CREATE TABLE IF NOT EXISTS it_access_request (" +
+                "  request_id    INT AUTO_INCREMENT PRIMARY KEY," +
+                "  emp_id        VARCHAR(20)  NOT NULL," +
+                "  employee_name VARCHAR(150)," +
+                "  department    VARCHAR(100)," +
+                "  system_name   VARCHAR(100) NOT NULL," +
+                "  access_level  VARCHAR(50)  NOT NULL," +
+                "  reason        TEXT," +
+                "  status        VARCHAR(20)  NOT NULL DEFAULT 'Pending'," +
+                "  requested_by  VARCHAR(100)," +
+                "  requested_at  DATETIME     DEFAULT CURRENT_TIMESTAMP," +
+                "  reviewed_by   VARCHAR(100)," +
+                "  reviewed_at   DATETIME," +
+                "  review_remarks TEXT" +
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
+        } catch (Exception e) {
+            log.error("ensureAccessRequestTable: " + e.getMessage());
+        }
+    }
+
+    /** Full name for an emp_id, falling back to the raw id on error. */
+    public static String resolveEmployeeName(String empId) {
+        try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (conn == null) return empId;
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "SELECT CONCAT(first_name,' ',last_name) FROM employee WHERE emp_id=?")) {
+            ps.setString(1, empId);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getString(1);
+            }}
+        } catch (Exception e) {
+            log.error("resolveEmployeeName: " + e.getMessage());
+        }
+        return empId;
+    }
+
+    /** Department name for an emp_id, empty string on error. */
+    public static String resolveEmployeeDept(String empId) {
+        try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (conn == null) return "";
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "SELECT d.department_name FROM employee e JOIN department d ON e.department_id=d.department_id WHERE e.emp_id=?")) {
+            ps.setString(1, empId);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getString(1);
+            }}
+        } catch (Exception e) {
+            log.error("resolveEmployeeDept: " + e.getMessage());
+        }
+        return "";
+    }
+
+    public static boolean submitAccessRequest(String empId, String empName, String dept,
+                                              String system, String level, String reason, String requestedBy) {
+        try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (conn == null) return false;
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO it_access_request (emp_id, employee_name, department, system_name, access_level, reason, requested_by) " +
+                "VALUES (?,?,?,?,?,?,?)")) {
+            ps.setString(1, empId);
+            ps.setString(2, empName);
+            ps.setString(3, dept);
+            ps.setString(4, system);
+            ps.setString(5, level);
+            ps.setString(6, reason);
+            ps.setString(7, requestedBy);
+            return ps.executeUpdate() > 0;
+        }} catch (Exception e) {
+            log.error("submitAccessRequest: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Access request rows. statusFilter "All" returns everything.
+     * Each row: {requestId, employeeName, empId, department, system, level, reason, requestedBy, requestedAt, status, reviewedBy}
+     */
+    public static java.util.List<String[]> getAccessRequests(String statusFilter) {
+        java.util.List<String[]> list = new java.util.ArrayList<>();
+        try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (conn == null) return list;
+            String sql = "SELECT request_id, employee_name, emp_id, department, system_name, access_level, reason, " +
+                         "requested_by, requested_at, status, reviewed_by, review_remarks " +
+                         "FROM it_access_request";
+            if (!"All".equals(statusFilter)) sql += " WHERE status=?";
+            sql += " ORDER BY requested_at DESC";
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
+                if (!"All".equals(statusFilter)) ps.setString(1, statusFilter);
+                try (java.sql.ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        list.add(new String[]{
+                            String.valueOf(rs.getInt("request_id")),
+                            rs.getString("employee_name") != null ? rs.getString("employee_name") : rs.getString("emp_id"),
+                            rs.getString("emp_id"),
+                            rs.getString("department") != null ? rs.getString("department") : "",
+                            rs.getString("system_name"),
+                            rs.getString("access_level"),
+                            rs.getString("reason") != null ? rs.getString("reason") : "",
+                            rs.getString("requested_by") != null ? rs.getString("requested_by") : "",
+                            rs.getString("requested_at") != null ? rs.getString("requested_at").toString().substring(0, 10) : "",
+                            rs.getString("status"),
+                            rs.getString("reviewed_by") != null ? rs.getString("reviewed_by") : ""
+                        });
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("loadAccessRequests: " + e.getMessage());
+        }
+        return list;
+    }
+
+    public static boolean applyAccessRequestDecision(String requestId, String status, String reviewer, String remarks) {
+        try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (conn == null) return false;
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "UPDATE it_access_request SET status=?, reviewed_by=?, reviewed_at=NOW(), review_remarks=? WHERE request_id=?")) {
+            ps.setString(1, status);
+            ps.setString(2, reviewer);
+            ps.setString(3, remarks);
+            ps.setInt(4, Integer.parseInt(requestId));
+            return ps.executeUpdate() > 0;
+        }} catch (Exception e) {
+            log.error("applyAccessRequestDecision: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // ======================================================================
+    // Budget Planning
+    // ======================================================================
+
+    /**
+     * Per-department payroll aggregation for a year.
+     * Each row: {department, headcount, gross, benefits, deductions, net} (raw numeric strings).
+     */
+    public static java.util.List<String[]> getDepartmentBudgetRows(int year) {
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        String deptSql =
+            "SELECT d.department_name AS department, COUNT(DISTINCT p.emp_id) AS headcount, " +
+            "  SUM(p.gross_income) AS gross, " +
+            "  SUM(COALESCE(p.rice_subsidy,0)+COALESCE(p.phone_allowance,0)+COALESCE(p.clothing_allowance,0)) AS benefits, " +
+            "  SUM(COALESCE(p.social_security_system,0)+COALESCE(p.philhealth,0)+COALESCE(p.pag_ibig,0)+COALESCE(p.withholding_tax,0)) AS deductions, " +
+            "  SUM(p.gross_income - (COALESCE(p.social_security_system,0)+COALESCE(p.philhealth,0)+COALESCE(p.pag_ibig,0)+COALESCE(p.withholding_tax,0))) AS net " +
+            "FROM employee_payslip p " +
+            "LEFT JOIN employee e ON p.emp_id=e.emp_id " +
+            "LEFT JOIN department d ON e.department_id=d.department_id " +
+            "WHERE YEAR(p.period_start_date)=? AND d.department_name IS NOT NULL " +
+            "GROUP BY d.department_name ORDER BY gross DESC";
+        try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
+            if (conn == null) return rows;
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(deptSql)) {
+            ps.setInt(1, year);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new String[]{
+                        rs.getString("department"),
+                        String.valueOf(rs.getInt("headcount")),
+                        String.valueOf(rs.getDouble("gross")),
+                        String.valueOf(rs.getDouble("benefits")),
+                        String.valueOf(rs.getDouble("deductions")),
+                        String.valueOf(rs.getDouble("net"))
+                    });
+                }
+            }}
+        } catch (Exception ex) {
+            log.error("Budget rows error: " + ex.getMessage());
+        }
+        return rows;
+    }
+
 }
