@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.shape.Line?>
+<?import javafx.scene.text.Font?>
+
+<StackPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="460.0" prefWidth="620.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.motorph.payroll.ui.controller.LoginController">
+   <children>
+      <AnchorPane fx:id="main_form" prefHeight="460.0" prefWidth="620.0">
+         <children>
+
+            <!-- Left Panel - MotorPH Branding -->
+            <AnchorPane prefHeight="460.0" prefWidth="295.0" styleClass="left-form" stylesheets="@loginDesign.css">
+               <children>
+                  <Label layoutX="115.0" layoutY="95.0" text="🏍" textFill="WHITE">
+                     <font><Font name="Tahoma" size="52.0" /></font>
+                  </Label>
+                  <Label layoutX="80.0" layoutY="170.0" text="MotorPH" textFill="WHITE">
+                     <font><Font name="Tahoma Bold" size="28.0" /></font>
+                  </Label>
+                  <Line endX="85.0" layoutX="147.5" layoutY="210.0" startX="-85.0" stroke="rgba(255,255,255,0.4)" />
+                  <Label layoutX="20.0" layoutY="222.0" prefWidth="255.0" alignment="CENTER" text="Workforce Portal" textFill="WHITE" wrapText="true">
+                     <font><Font name="Tahoma" size="15.0" /></font>
+                  </Label>
+                  <Label layoutX="20.0" layoutY="340.0" prefWidth="255.0" alignment="CENTER" text="Your all-in-one portal for HR," textFill="rgba(255,255,255,0.6)">
+                     <font><Font name="Tahoma" size="11.0" /></font>
+                  </Label>
+                  <Label layoutX="20.0" layoutY="360.0" prefWidth="255.0" alignment="CENTER" text="payroll, attendance &amp; more." textFill="rgba(255,255,255,0.6)">
+                     <font><Font name="Tahoma" size="11.0" /></font>
+                  </Label>
+               </children>
+            </AnchorPane>
+
+            <!-- Right Panel - Login Form -->
+            <AnchorPane layoutX="295.0" prefHeight="460.0" prefWidth="325.0" styleClass="right-form" stylesheets="@loginDesign.css">
+               <children>
+                  <Label layoutX="28.0" layoutY="60.0" text="Welcome Back!" textFill="#272b3f">
+                     <font><Font name="Tahoma Bold" size="20.0" /></font>
+                  </Label>
+                  <Label layoutX="28.0" layoutY="90.0" text="Sign in to your MotorPH account" textFill="#888">
+                     <font><Font name="Tahoma" size="12.0" /></font>
+                  </Label>
+
+                  <!-- Employee ID -->
+                  <Label layoutX="28.0" layoutY="150.0" text="Employee ID" textFill="#555">
+                     <font><Font name="Tahoma" size="12.0" /></font>
+                  </Label>
+                  <TextField fx:id="username" layoutX="28.0" layoutY="168.0" onAction="#loginAdmin" prefHeight="32.0" prefWidth="265.0" promptText="Enter your employee ID" styleClass="textfield" stylesheets="@loginDesign.css" />
+
+                  <!-- Password with integrated toggle -->
+                  <Label layoutX="28.0" layoutY="210.0" text="Password" textFill="#555">
+                     <font><Font name="Tahoma" size="12.0" /></font>
+                  </Label>
+                  <StackPane layoutX="28.0" layoutY="228.0" prefHeight="36.0" prefWidth="265.0" styleClass="password-container" stylesheets="@loginDesign.css">
+                     <children>
+                        <PasswordField fx:id="password" onAction="#loginAdmin" prefHeight="36.0" prefWidth="265.0" promptText="Enter your password" style="-fx-background-color: transparent; -fx-border-width: 0; -fx-padding: 0 40 0 12; -fx-font-size: 13px; -fx-font-family: Arial;" />
+                        <TextField fx:id="passwordVisible" onAction="#loginAdmin" prefHeight="36.0" prefWidth="265.0" promptText="Enter your password" style="-fx-background-color: transparent; -fx-border-width: 0; -fx-padding: 0 40 0 12; -fx-font-size: 13px; -fx-font-family: Arial;" visible="false" managed="false" />
+                        <Button fx:id="togglePasswordBtn" mnemonicParsing="false" onAction="#togglePasswordVisibility" prefHeight="30.0" prefWidth="30.0" styleClass="password-toggle" stylesheets="@loginDesign.css" text="👁" StackPane.alignment="CENTER_RIGHT">
+                           <StackPane.margin><Insets right="4.0" /></StackPane.margin>
+                        </Button>
+                     </children>
+                  </StackPane>
+
+                  <!-- Login Button -->
+                  <Button fx:id="loginBtn" layoutX="28.0" layoutY="280.0" mnemonicParsing="false" onAction="#loginAdmin" prefHeight="40.0" prefWidth="265.0" styleClass="login-btn" stylesheets="@loginDesign.css" text="Sign In" />
+
+                  <!-- Forgot Password Link -->
+                  <Label layoutX="28.0" layoutY="330.0" onMouseClicked="#handleForgotPassword" prefHeight="20.0" prefWidth="265.0" style="-fx-alignment: center; -fx-cursor: hand; -fx-font-family: 'Arial'; -fx-font-size: 12px; -fx-underline: true;" text="Forgot your password?" textFill="#3498db">
+                     <font><Font name="Tahoma" size="12.0" /></font>
+                  </Label>
+
+                  <Label layoutX="28.0" layoutY="405.0" text=" 2025 MotorPH Corporation. All rights reserved." textFill="#bbb">
+                     <font><Font name="Tahoma" size="10.0" /></font>
+                  </Label>
+               </children>
+            </AnchorPane>
+
+         </children>
+      </AnchorPane>
+   </children>
+</StackPane>

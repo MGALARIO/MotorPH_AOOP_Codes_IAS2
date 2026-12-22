@@ -1,0 +1,396 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox xmlns="http://javafx.com/javafx/11" xmlns:fx="http://javafx.com/fxml/1" 
+      fx:controller="com.motorph.payroll.ui.IndividualPayslipController"
+      spacing="20" style="-fx-padding: 20; -fx-background-color: #f5f7fa;">
+    
+    <children>
+        <!-- Header -->
+        <HBox spacing="20" alignment="CENTER_LEFT">
+            <children>
+                <Label text="Payslip Generation" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="userLabel" text="User: " style="-fx-font-size: 14px; -fx-text-fill: #7f8c8d;"/>
+            </children>
+        </HBox>
+        
+        <!-- TabPane for different payslip operations -->
+        <TabPane fx:id="payslipTabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
+            <tabs>
+                <!-- Bulk Payslip Generation Tab -->
+                <Tab text="Bulk Payslip Generation" closable="false">
+                    <content>
+                        <VBox spacing="15" style="-fx-padding: 20; -fx-background-color: #f8f9fa;">
+                            <children>
+                                <!-- Compact Configuration Section -->
+                                <VBox spacing="15" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 20; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 8, 0, 0, 4);">
+                                    <children>
+                                        <Label text="Payroll Configuration" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                                        
+                                        <!-- Compact Grid Layout -->
+                                        <GridPane hgap="20" vgap="15">
+                                            <columnConstraints>
+                                                <ColumnConstraints hgrow="NEVER" minWidth="100" prefWidth="100"/>
+                                                <ColumnConstraints hgrow="NEVER" minWidth="180" prefWidth="180"/>
+                                                <ColumnConstraints hgrow="NEVER" minWidth="100" prefWidth="100"/>
+                                                <ColumnConstraints hgrow="NEVER" minWidth="180" prefWidth="180"/>
+                                            </columnConstraints>
+                                            <rowConstraints>
+                                                <RowConstraints vgrow="NEVER" minHeight="35"/>
+                                                <RowConstraints vgrow="NEVER" minHeight="35"/>
+                                                <RowConstraints vgrow="NEVER" minHeight="45"/>
+                                                <RowConstraints vgrow="NEVER" minHeight="35"/>
+                                            </rowConstraints>
+                                            
+                                            <children>
+                                                <!-- First Row: Start Date and Payroll Run -->
+                                                <Label text="Start Date:" GridPane.rowIndex="0" GridPane.columnIndex="0" 
+                                                       style="-fx-font-weight: 600; -fx-text-fill: #34495e; -fx-font-size: 13px;"/>
+                                                <DatePicker fx:id="startDatePicker" GridPane.rowIndex="0" GridPane.columnIndex="1" 
+                                                            prefWidth="180" promptText="Select start date" style="-fx-font-size: 13px;"/>
+                                                
+                                                <Label text="Payroll Run:" GridPane.rowIndex="0" GridPane.columnIndex="2" 
+                                                       style="-fx-font-weight: 600; -fx-text-fill: #34495e; -fx-font-size: 13px;"/>
+                                                <ComboBox fx:id="payrollRunComboBox" GridPane.rowIndex="0" GridPane.columnIndex="3" 
+                                                          prefWidth="180" promptText="Select payroll run" style="-fx-font-size: 13px;"/>
+                                                
+                                                <!-- Second Row: End Date and Search -->
+                                                <Label text="End Date:" GridPane.rowIndex="1" GridPane.columnIndex="0" 
+                                                       style="-fx-font-weight: 600; -fx-text-fill: #34495e; -fx-font-size: 13px;"/>
+                                                <DatePicker fx:id="endDatePicker" GridPane.rowIndex="1" GridPane.columnIndex="1" 
+                                                            prefWidth="180" promptText="Select end date" style="-fx-font-size: 13px;"/>
+                                                
+                                                <Label text="Search ID:" GridPane.rowIndex="1" GridPane.columnIndex="2" 
+                                                       style="-fx-font-weight: 600; -fx-text-fill: #34495e; -fx-font-size: 13px;"/>
+                                                <TextField fx:id="searchEmployeeIdField" GridPane.rowIndex="1" GridPane.columnIndex="3" 
+                                                           prefWidth="180" promptText="Enter employee ID" style="-fx-font-size: 13px;"/>
+                                                
+                                                <!-- Third Row: Action Buttons -->
+                                                <HBox spacing="15" alignment="CENTER_LEFT" GridPane.rowIndex="2" GridPane.columnIndex="0" GridPane.columnSpan="4">
+                                                    <children>
+                                                        <Button fx:id="generatePayslipsButton" text="Generate" 
+                                                                style="-fx-background-color: #28a745; -fx-text-fill: white; -fx-font-weight: 600; -fx-padding: 10 25; -fx-background-radius: 6; -fx-pref-width: 120; -fx-pref-height: 35; -fx-font-size: 13px; -fx-cursor: hand;"/>
+                                                        
+                                                        <Button fx:id="saveToDatabaseButton" text="Save Payroll" 
+                                                                style="-fx-background-color: #007bff; -fx-text-fill: white; -fx-font-weight: 600; -fx-padding: 10 25; -fx-background-radius: 6; -fx-pref-width: 120; -fx-pref-height: 35; -fx-font-size: 13px; -fx-cursor: hand;" 
+                                                                disable="true"/>
+                                                        
+                                                        <Button fx:id="deleteButton" text="Delete" 
+                                                                style="-fx-background-color: #dc3545; -fx-text-fill: white; -fx-font-weight: 600; -fx-padding: 10 25; -fx-background-radius: 6; -fx-pref-width: 120; -fx-pref-height: 35; -fx-font-size: 13px; -fx-cursor: hand;"/>
+                                                        
+                                                        <Button fx:id="searchButton" text="Search" 
+                                                                style="-fx-background-color: #6c757d; -fx-text-fill: white; -fx-font-weight: 600; -fx-padding: 10 25; -fx-background-radius: 6; -fx-pref-width: 100; -fx-pref-height: 35; -fx-font-size: 13px; -fx-cursor: hand;"/>
+                                                        
+                                                        <Button fx:id="clearSearchButton" text="Clear" 
+                                                                style="-fx-background-color: #ffc107; -fx-text-fill: #212529; -fx-font-weight: 600; -fx-padding: 10 25; -fx-background-radius: 6; -fx-pref-width: 80; -fx-pref-height: 35; -fx-font-size: 13px; -fx-cursor: hand;"/>
+                                                    </children>
+                                                </HBox>
+                                                
+                                                <!-- Fourth Row: Status Message -->
+                                                <Label fx:id="statusMessageLabel" GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="4" 
+                                                       style="-fx-text-fill: #6c757d; -fx-font-size: 12px; -fx-font-style: italic;"/>
+                                            </children>
+                                        </GridPane>
+                                    </children>
+                                </VBox>
+                                
+                                <!-- Compact Progress Bar -->
+                                <ProgressBar fx:id="progressBar" visible="false" maxWidth="Infinity" prefHeight="6"
+                                             style="-fx-accent: #28a745; -fx-background-radius: 3;"/>
+                                
+                                <!-- Results Table - Takes Most Space -->
+                                <TitledPane text="Generated Payslips (Preview)" expanded="true" VBox.vgrow="ALWAYS"
+                                           style="-fx-background-color: white; -fx-background-radius: 8; -fx-border-radius: 8; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 4);">
+                                    <content>
+                                        <TableView fx:id="payslipsTable" VBox.vgrow="ALWAYS" 
+                                                   style="-fx-background-color: white; -fx-border-color: #e9ecef; -fx-border-radius: 6;">
+                                            <columns>
+                                                <!-- Basic Information -->
+                                                <TableColumn fx:id="payslipNoColumn" text="Payslip No" prefWidth="110"/>
+                                                <TableColumn fx:id="employeeIdColumn" text="Employee ID" prefWidth="90"/>
+                                                <TableColumn fx:id="employeeNameColumn" text="Employee Name" prefWidth="180"/>
+                                                
+                                                <!-- Position & Department -->
+                                                <TableColumn fx:id="positionColumn" text="Position" prefWidth="140"/>
+                                                <TableColumn fx:id="departmentColumn" text="Department" prefWidth="130"/>
+                                                
+                                                <!-- Salary & Attendance -->
+                                                <TableColumn fx:id="monthlyRateColumn" text="Monthly Rate" prefWidth="110"/>
+                                                <TableColumn fx:id="daysWorkedColumn" text="Days Worked" prefWidth="90"/>
+                                                <TableColumn fx:id="overtimeColumn" text="Overtime" prefWidth="80"/>
+                                                
+                                                <!-- Income -->
+                                                <TableColumn fx:id="grossIncomeColumn" text="Gross Income" prefWidth="120"/>
+                                                <TableColumn fx:id="totalBenefitsColumn" text="Benefits" prefWidth="100"/>
+                                                
+                                                <!-- Deductions -->
+                                                <TableColumn fx:id="totalDeductionsColumn" text="Deductions" prefWidth="100"/>
+                                                
+                                                <!-- Net Pay -->
+                                                <TableColumn fx:id="takeHomePayColumn" text="Net Pay" prefWidth="100"/>
+                                                
+                                                <!-- Generated By -->
+                                                <TableColumn fx:id="generatedByColumn" text="Generated By" prefWidth="110"/>
+                                                
+                                                <!-- Status -->
+                                                <TableColumn fx:id="statusColumn" text="Status" prefWidth="80"/>
+                                            </columns>
+                                        </TableView>
+                                    </content>
+                                </TitledPane>
+                            </children>
+                        </VBox>
+                    </content>
+                </Tab>
+                
+                <!-- Individual Payslip Viewer Tab -->
+                <Tab text="Individual Payslip Viewer" closable="false">
+                    <content>
+                        <HBox spacing="20" style="-fx-padding: 20;">
+                            <children>
+                                <!-- Left Panel - Controls -->
+                                <VBox spacing="15" style="-fx-background-color: white; -fx-background-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 10, 0, 0, 5);" prefWidth="350">
+                                    <children>
+                                        <Label text="Individual Payslip Configuration" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                                        
+                                        <GridPane hgap="20" vgap="15">
+                                            <children>
+                                                <Label text="Employee ID:" GridPane.rowIndex="0" GridPane.columnIndex="0" 
+                                                       style="-fx-font-weight: bold; -fx-text-fill: #34495e;"/>
+                                                <TextField fx:id="viewEmployeeIdField" GridPane.rowIndex="0" GridPane.columnIndex="1" 
+                                                           prefWidth="200" promptText="Enter employee ID"/>
+                                                
+                                                <Label text="Year:" GridPane.rowIndex="1" GridPane.columnIndex="0" 
+                                                       style="-fx-font-weight: bold; -fx-text-fill: #34495e;"/>
+                                                <ComboBox fx:id="viewYearComboBox" GridPane.rowIndex="1" GridPane.columnIndex="1" 
+                                                          prefWidth="200" promptText="Select year"/>
+                                                
+                                                <Label text="Month:" GridPane.rowIndex="2" GridPane.columnIndex="0" 
+                                                       style="-fx-font-weight: bold; -fx-text-fill: #34495e;"/>
+                                                <ComboBox fx:id="viewMonthComboBox" GridPane.rowIndex="2" GridPane.columnIndex="1" 
+                                                          prefWidth="200" promptText="Select month" disable="true"/>
+                                                
+                                                <HBox spacing="15" GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="2">
+                                                    <children>
+                                                        <Button fx:id="viewPayslipButton" text="View Payslip" 
+                                                                style="-fx-background-color: #9b59b6; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 12 25; -fx-background-radius: 5;" 
+                                                                disable="true"/>
+                                                        
+                                                        <Button fx:id="printPayslipButton" text="Print Payslip" 
+                                                                style="-fx-background-color: #e67e22; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 12 25; -fx-background-radius: 5;" 
+                                                                disable="true"/>
+                                                    </children>
+                                                </HBox>
+                                            </children>
+                                        </GridPane>
+                                        
+                                        <!-- Status Area -->
+                                        <TitledPane text="Status" expanded="true" VBox.vgrow="NEVER">
+                                            <content>
+                                                <TextArea fx:id="viewerStatusTextArea" prefHeight="80" editable="false" 
+                                                          style="-fx-font-family: 'Courier New'; -fx-font-size: 11px; -fx-background-color: #f8f9fa; -fx-border-color: #dee2e6; -fx-border-radius: 5;"/>
+                                            </content>
+                                        </TitledPane>
+                                    </children>
+                                </VBox>
+                                
+                                <!-- Right Panel - PDF-style Payslip Preview -->
+                                <VBox spacing="10" HBox.hgrow="ALWAYS">
+                                    <children>
+                                        <Label text="Payslip Preview" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                                        
+                                        <ScrollPane fx:id="payslipPreviewContainer" fitToWidth="true" VBox.vgrow="ALWAYS" 
+                                                    style="-fx-background-color: #f5f5f5; -fx-border-color: #ddd; -fx-border-radius: 5;">
+                                            <content>
+                                                <VBox fx:id="payslipPreviewContent" spacing="15" style="-fx-background-color: white; -fx-padding: 25; -fx-border: 1px solid #ccc; -fx-min-width: 600;">
+                                                    <!-- Payslip Header -->
+                                                    <VBox fx:id="payslipHeader" spacing="10" style="-fx-background-color: #f8f9fa; -fx-padding: 15; -fx-border-radius: 8; -fx-border-color: #dee2e6;" visible="false">
+                                                        <children>
+                                                            <Label text="MOTORPH PAYROLL SYSTEM" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2c3e50; -fx-alignment: center;"/>
+                                                            <Label text="OFFICIAL PAYSLIP" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #7f8c8d; -fx-alignment: center;"/>
+                                                        </children>
+                                                    </VBox>
+                                                    
+                                                    <!-- Employee Information -->
+                                                    <VBox fx:id="employeeInfoSection" spacing="8" style="-fx-background-color: white; -fx-padding: 15; -fx-border-radius: 8; -fx-border-color: #dee2e6;" visible="false">
+                                                        <children>
+                                                            <Label text="EMPLOYEE INFORMATION" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2c3e50; -fx-border-width: 0 0 1 0; -fx-border-color: #dee2e6; -fx-padding: 0 0 5 0;"/>
+                                                            <GridPane hgap="15" vgap="5">
+                                                                <columnConstraints>
+                                                                    <ColumnConstraints hgrow="NEVER" minWidth="120"/>
+                                                                    <ColumnConstraints hgrow="ALWAYS"/>
+                                                                </columnConstraints>
+                                                                <children>
+                                                                    <Label text="Payslip No:" GridPane.rowIndex="0" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="payslipNoLabel" GridPane.rowIndex="0" GridPane.columnIndex="1" style="-fx-text-fill: #212529;"/>
+                                                                    
+                                                                    <Label text="Employee ID:" GridPane.rowIndex="1" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="employeeIdLabel" GridPane.rowIndex="1" GridPane.columnIndex="1" style="-fx-text-fill: #212529;"/>
+                                                                    
+                                                                    <Label text="Employee Name:" GridPane.rowIndex="2" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="employeeNameLabel" GridPane.rowIndex="2" GridPane.columnIndex="1" style="-fx-text-fill: #212529;"/>
+                                                                    
+                                                                    <Label text="Period Start:" GridPane.rowIndex="3" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="periodStartLabel" GridPane.rowIndex="3" GridPane.columnIndex="1" style="-fx-text-fill: #212529;"/>
+                                                                    
+                                                                    <Label text="Period End:" GridPane.rowIndex="4" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="periodEndLabel" GridPane.rowIndex="4" GridPane.columnIndex="1" style="-fx-text-fill: #212529;"/>
+                                                                    
+                                                                    <Label text="Position:" GridPane.rowIndex="5" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="positionLabel" GridPane.rowIndex="5" GridPane.columnIndex="1" style="-fx-text-fill: #212529;"/>
+                                                                    
+                                                                    <Label text="Department:" GridPane.rowIndex="6" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="departmentLabel" GridPane.rowIndex="6" GridPane.columnIndex="1" style="-fx-text-fill: #212529;"/>
+                                                                </children>
+                                                            </GridPane>
+                                                        </children>
+                                                    </VBox>
+                                                    
+                                                    <!-- Earnings Section -->
+                                                    <VBox fx:id="earningsSection" spacing="8" style="-fx-background-color: #f8fff8; -fx-padding: 15; -fx-border-radius: 8; -fx-border-color: #28a745;" visible="false">
+                                                        <children>
+                                                            <Label text="EARNINGS" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #155724; -fx-border-width: 0 0 1 0; -fx-border-color: #28a745; -fx-padding: 0 0 5 0;"/>
+                                                            <GridPane hgap="15" vgap="5">
+                                                                <columnConstraints>
+                                                                    <ColumnConstraints hgrow="NEVER" minWidth="150"/>
+                                                                    <ColumnConstraints hgrow="NEVER" minWidth="100"/>
+                                                                    <ColumnConstraints hgrow="ALWAYS"/>
+                                                                </columnConstraints>
+                                                                <children>
+                                                                    <Label text="Monthly Rate:" GridPane.rowIndex="0" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="monthlyRateLabel" GridPane.rowIndex="0" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Label text="Daily Rate:" GridPane.rowIndex="1" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="dailyRateLabel" GridPane.rowIndex="1" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Label text="Days Worked:" GridPane.rowIndex="2" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="daysWorkedLabel" GridPane.rowIndex="2" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Label text="Overtime:" GridPane.rowIndex="3" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="overtimeLabel" GridPane.rowIndex="3" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Separator GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="3" style="-fx-background-color: #28a745;"/>
+                                                                    
+                                                                    <Label text="Gross Income:" GridPane.rowIndex="5" GridPane.columnIndex="0" style="-fx-font-weight: bold; -fx-text-fill: #155724;"/>
+                                                                    <Label fx:id="grossIncomeLabel" GridPane.rowIndex="5" GridPane.columnIndex="1" style="-fx-font-weight: bold; -fx-text-fill: #155724; -fx-alignment: center-right;"/>
+                                                                </children>
+                                                            </GridPane>
+                                                        </children>
+                                                    </VBox>
+                                                    
+                                                    <!-- Benefits Section -->
+                                                    <VBox fx:id="benefitsSection" spacing="8" style="-fx-background-color: #fff8f0; -fx-padding: 15; -fx-border-radius: 8; -fx-border-color: #fd7e14;" visible="false">
+                                                        <children>
+                                                            <Label text="BENEFITS" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #e65100; -fx-border-width: 0 0 1 0; -fx-border-color: #fd7e14; -fx-padding: 0 0 5 0;"/>
+                                                            <GridPane hgap="15" vgap="5">
+                                                                <columnConstraints>
+                                                                    <ColumnConstraints hgrow="NEVER" minWidth="150"/>
+                                                                    <ColumnConstraints hgrow="NEVER" minWidth="100"/>
+                                                                    <ColumnConstraints hgrow="ALWAYS"/>
+                                                                </columnConstraints>
+                                                                <children>
+                                                                    <Label text="Rice Subsidy:" GridPane.rowIndex="0" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="riceSubsidyLabel" GridPane.rowIndex="0" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Label text="Phone Allowance:" GridPane.rowIndex="1" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="phoneAllowanceLabel" GridPane.rowIndex="1" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Label text="Clothing Allowance:" GridPane.rowIndex="2" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="clothingAllowanceLabel" GridPane.rowIndex="2" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Separator GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="3" style="-fx-background-color: #fd7e14;"/>
+                                                                    
+                                                                    <Label text="Total Benefits:" GridPane.rowIndex="4" GridPane.columnIndex="0" style="-fx-font-weight: bold; -fx-text-fill: #e65100;"/>
+                                                                    <Label fx:id="totalBenefitsLabel" GridPane.rowIndex="4" GridPane.columnIndex="1" style="-fx-font-weight: bold; -fx-text-fill: #e65100; -fx-alignment: center-right;"/>
+                                                                </children>
+                                                            </GridPane>
+                                                        </children>
+                                                    </VBox>
+                                                    
+                                                    <!-- Deductions Section -->
+                                                    <VBox fx:id="deductionsSection" spacing="8" style="-fx-background-color: #fff5f5; -fx-padding: 15; -fx-border-radius: 8; -fx-border-color: #dc3545;" visible="false">
+                                                        <children>
+                                                            <Label text="DEDUCTIONS" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #721c24; -fx-border-width: 0 0 1 0; -fx-border-color: #dc3545; -fx-padding: 0 0 5 0;"/>
+                                                            <GridPane hgap="15" vgap="5">
+                                                                <columnConstraints>
+                                                                    <ColumnConstraints hgrow="NEVER" minWidth="150"/>
+                                                                    <ColumnConstraints hgrow="NEVER" minWidth="100"/>
+                                                                    <ColumnConstraints hgrow="ALWAYS"/>
+                                                                </columnConstraints>
+                                                                <children>
+                                                                    <Label text="Social Security System:" GridPane.rowIndex="0" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="sssLabel" GridPane.rowIndex="0" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Label text="PhilHealth:" GridPane.rowIndex="1" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="philhealthLabel" GridPane.rowIndex="1" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Label text="Pag-IBIG:" GridPane.rowIndex="2" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="pagibigLabel" GridPane.rowIndex="2" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Label text="Withholding Tax:" GridPane.rowIndex="3" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="withholdingTaxLabel" GridPane.rowIndex="3" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Separator GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="3" style="-fx-background-color: #dc3545;"/>
+                                                                    
+                                                                    <Label text="Total Deductions:" GridPane.rowIndex="5" GridPane.columnIndex="0" style="-fx-font-weight: bold; -fx-text-fill: #721c24;"/>
+                                                                    <Label fx:id="totalDeductionsLabel" GridPane.rowIndex="5" GridPane.columnIndex="1" style="-fx-font-weight: bold; -fx-text-fill: #721c24; -fx-alignment: center-right;"/>
+                                                                </children>
+                                                            </GridPane>
+                                                        </children>
+                                                    </VBox>
+                                                    
+                                                    <!-- Summary Section -->
+                                                    <VBox fx:id="summarySection" spacing="8" style="-fx-background-color: #e3f2fd; -fx-padding: 15; -fx-border-radius: 8; -fx-border-color: #2196f3;" visible="false">
+                                                        <children>
+                                                            <Label text="SUMMARY" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #0d47a1; -fx-border-width: 0 0 1 0; -fx-border-color: #2196f3; -fx-padding: 0 0 5 0;"/>
+                                                            <GridPane hgap="15" vgap="5">
+                                                                <columnConstraints>
+                                                                    <ColumnConstraints hgrow="NEVER" minWidth="150"/>
+                                                                    <ColumnConstraints hgrow="NEVER" minWidth="100"/>
+                                                                    <ColumnConstraints hgrow="ALWAYS"/>
+                                                                </columnConstraints>
+                                                                <children>
+                                                                    <Label text="Gross Income:" GridPane.rowIndex="0" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="summaryGrossIncomeLabel" GridPane.rowIndex="0" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Label text="Benefits:" GridPane.rowIndex="1" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="summaryBenefitsLabel" GridPane.rowIndex="1" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Label text="Deductions:" GridPane.rowIndex="2" GridPane.columnIndex="0" style="-fx-font-weight: 600; -fx-text-fill: #495057;"/>
+                                                                    <Label fx:id="summaryDeductionsLabel" GridPane.rowIndex="2" GridPane.columnIndex="1" style="-fx-text-fill: #212529; -fx-alignment: center-right;"/>
+                                                                    
+                                                                    <Separator GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="3" style="-fx-background-color: #2196f3;"/>
+                                                                    
+                                                                    <Label text="Take Home Pay:" GridPane.rowIndex="4" GridPane.columnIndex="0" style="-fx-font-weight: bold; -fx-font-size: 16px; -fx-text-fill: #0d47a1;"/>
+                                                                    <Label fx:id="takeHomePayLabel" GridPane.rowIndex="4" GridPane.columnIndex="1" style="-fx-font-weight: bold; -fx-font-size: 16px; -fx-text-fill: #0d47a1; -fx-alignment: center-right;"/>
+                                                                </children>
+                                                            </GridPane>
+                                                        </children>
+                                                    </VBox>
+                                                    
+                                                    <!-- Footer -->
+                                                    <VBox fx:id="payslipFooter" spacing="5" style="-fx-background-color: #f8f9fa; -fx-padding: 15; -fx-border-radius: 8; -fx-border-color: #dee2e6;" visible="false">
+                                                        <children>
+                                                            <Separator style="-fx-background-color: #dee2e6;"/>
+                                                            <Label text="This is a computer-generated payslip and does not require signature." 
+                                                                   style="-fx-font-size: 11px; -fx-text-fill: #6c757d; -fx-alignment: center;"/>
+                                                            <Label fx:id="generatedDateLabel" style="-fx-font-size: 11px; -fx-text-fill: #6c757d; -fx-alignment: center;"/>
+                                                        </children>
+                                                    </VBox>
+                                                </VBox>
+                                            </content>
+                                        </ScrollPane>
+                                    </children>
+                                </VBox>
+                            </children>
+                        </HBox>
+                    </content>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </children>
+</VBox>

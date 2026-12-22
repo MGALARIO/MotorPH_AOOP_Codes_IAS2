@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/11" xmlns:fx="http://javafx.com/fxml/1" 
+      fx:controller="com.motorph.payroll.ui.EmployeeProfileController"
+      style="-fx-background-color: #f8f9fa;">
+    
+    <children>
+        <!-- ScrollPane for profile content -->
+        <ScrollPane fx:id="profileScrollPane" VBox.vgrow="ALWAYS" fitToWidth="true">
+            <content>
+                <VBox fx:id="profileContainer" spacing="20" style="-fx-padding: 30;">
+                    <!-- Profile content will be dynamically created -->
+                </VBox>
+            </content>
+        </ScrollPane>
+    </children>
+</VBox>

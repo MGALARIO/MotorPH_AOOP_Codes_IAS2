@@ -146,7 +146,7 @@ The second remediation pass cleared every remaining non-security finding:
 | 11. Unit tests + coverage | FAIL: 10 failures + 4 errors without DB | PASS: 213 run, 0 failures; JaCoCo floor enforced |
 | 19. Lint | FAIL: nothing configured, `-Xlint:none` | PASS: Checkstyle 0 violations + `-Xlint:all` |
 | 21. Bug patterns | 546 findings (threshold Low) | PASS: 0 findings (threshold Medium, gate blocking) |
-| 22. Architecture | FAIL: UI does JDBC directly | PASS: 0 `java.sql.*` in javafx layer; `uiLayerDoesNotUseJdbc` enabled and green |
+| 22. Architecture | FAIL: UI does JDBC directly | PASS: 0 `java.sql.*` in ui layer; `uiLayerDoesNotUseJdbc` enabled and green |
 | 23. Coverage aggregation | absent | PASS: SonarCloud project `MGALARIO_payroll-ci-cd-practice` wired (`-Psonar`, CI auto-runs when `SONAR_TOKEN` secret is set); first analysis uploaded |
 | 26. Clean build | FAIL: could not pass without DB | PASS: `mvn clean verify` green |
 | 30. Observability | slf4j-nop silenced everything | PASS: ~230 sites migrated to SLF4J + slf4j-simple stderr logging |
@@ -189,7 +189,7 @@ Every finding was fixed by hand or by purpose-written migration scripts. No auto
 
 Steps 2-4 of the original plan are done:
 
-- Every `java.sql.*` call in the `javafx` package (25 regions in `BaseDashboard`, plus cast sites in `PayslipView`/`EmployeeProfileController`) moved into `DashboardDAO` behind the `DashboardDataService` facade, or into typed DAOs (`EmployeeDAOImpl.getFullProfileMap`).
+- Every `java.sql.*` call in the `ui` package (25 regions in `BaseDashboard`, plus cast sites in `PayslipView`/`EmployeeProfileController`) moved into `DashboardDAO` behind the `DashboardDataService` facade, or into typed DAOs (`EmployeeDAOImpl.getFullProfileMap`).
 - DAO row maps now carry `java.time.LocalDate`/`LocalTime` instead of `java.sql.Date`/`Time`, so UI cast sites use `java.time` only. Producers: `AttendanceDAOImpl`, `PayslipDAOImpl`, `PayrollDAOImpl`.
 - `Runtime.getRuntime()` reads moved to new `com.motorph.payroll.service.SystemMonitorService` (`getHeapUsageMb`, `getAvailableProcessors`).
 - `uiLayerDoesNotUseJdbc` is enabled and green; `daoLayerDoesNotDependOnUi` also green.
