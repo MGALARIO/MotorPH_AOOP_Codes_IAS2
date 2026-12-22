@@ -683,6 +683,7 @@ The project is assessed against a **release quality gate** framework (shift-left
 | Remediation pass 1 | SEC-01, SEC-03, SEC-04, SEC-05, SEC-06, SEC-08, LOG-01, LOG-02, QUA-01 | Credentials externalized; SQLi sites parameterized; CVE deps upgraded; `System.exit` removed; `@RequiresDatabase` test gating; JaCoCo + Checkstyle + SpotBugs/FindSecBugs + CycloneDX + ArchUnit wired into `quality` profile; GitHub Actions CI added |
 | Remediation pass 2 | SEC-02, SEC-09, QUA-02 | Demo passwords BCrypt-hashed in SQL dumps; ~230 `System.out/err` sites migrated to SLF4J; 309 SpotBugs findings burned to 0 (JDBC try-with-resources, logged catches, dead code removal, defensive copies, documented `@SuppressFBWarnings`/`excludeFilter` for intentional patterns); quality CI job is now a blocking gate |
 | Remediation pass 3 | ARC-01, ARC-02 | All `java.sql.*` purged from the javafx layer: ~25 JDBC regions in `BaseDashboard` moved into `DashboardDAO` (exposed via `DashboardDataService`) and typed DAOs; `MySQLDatabaseConnection` split into connection lifecycle (93 lines) + `SchemaMigrator` (DDL) + `AttendanceDAO(Impl)` (queries); DAO row maps now return `java.time` types; `SystemMonitorService` extracted; `uiLayerDoesNotUseJdbc` ArchUnit rule enabled and green |
+| Remediation pass 4 | OPS-05 | First OWASP Dependency-Check scan ran with `NVD_API_KEY`; 6 vulnerable deps at CVSS >= 7 remediated: `sqlite-jdbc` 3.55.0.0 (runtime scope), `mysql-connector-j` 26.10.0, `protobuf-java` excluded (X DevAPI unused), `jasperreports` 6.21.5, `jackson` 2.23.1, `commons-beanutils` 1.11.0; 2 documented suppressions in `dependency-check-suppressions.xml`; OSS Index analyzer disabled (anonymous access now 401) |
 
 ### How to Run the Gates
 
@@ -695,7 +696,7 @@ mvn clean verify
 # All green: 0 SpotBugs findings, 0 Checkstyle violations.
 mvn verify -Pquality -DskipTests
 
-# Dependency CVE scan (needs a free NVD API key):
+# Dependency CVE scan (active with NVD_API_KEY; also runs in CI via repo secret):
 NVD_API_KEY=<key> mvn verify -Pquality -Dowasp.dc.skip=false
 ```
 

@@ -46,13 +46,31 @@ Final state: SpotBugs reports **0 findings total** at effort=Max, threshold=Medi
 | `h2` | compile scope | `test` scope | removes unused driver from runtime classpath |
 | `slf4j-nop` | 1.7.36 (silenced all logging) | `slf4j-simple` 2.0.16 + pinned `slf4j-api` | restores a usable stderr log trail |
 
-OWASP Dependency-Check is wired in the `quality` profile but skipped by default because the NVD feed requires a free API key. Enable with:
+OWASP Dependency-Check runs in the `quality` profile when an `NVD_API_KEY` is present (env var locally, repo secret in CI). Manual run:
 
 ```bash
 NVD_API_KEY=<key> mvn verify -Pquality -Dowasp.dc.skip=false
 ```
 
-CycloneDX SBOM generation is bound to `package` in the quality profile and produces `target/bom.json` + `target/bom.xml` (41 components) satisfying gate 9.
+First full NVD scan (2026-12-22) flagged 6 dependencies at CVSS >= 7.0 and failed the build as designed. Remediation:
+
+| Dependency | Before | After | Resolution |
+|---|---|---|---|
+| `sqlite-jdbc` | 3.45.1.0 | 3.55.0.0, `runtime` scope | 17 CVEs incl. 8.5 highs; unused by app code (MySQL only) |
+| `mysql-connector-j` | 9.1.0 | 26.10.0 | CVE-2025-30706, CVE-2026-60586, CVE-2026-60623/24, CVE-2026-61082 |
+| `protobuf-java` | 4.26.1 | excluded from connector | X DevAPI protocol unused; classic JDBC only. (CVE-2024-7254 + CVE-2026-0994 gone with the jar) |
+| `jasperreports` (+ fonts) | 6.21.0 | 6.21.5 | partial; CVE-2025-10492 suppressed (below) |
+| `jackson-databind` + siblings | 2.18.2 | 2.23.1 / annotations 2.23 | CVE-2026-54512..15 |
+| `commons-beanutils` | 1.9.4 | 1.11.0 pinned | CVE-2025-48734 |
+
+Documented suppressions live in `dependency-check-suppressions.xml` at repo root:
+
+- **CVE-2025-10492** (`jasperreports` 6.x, deserialization of externally supplied data): not reachable. `ReportService` only calls `JasperCompileManager.compileReport()` on `.jrxml` templates bundled in our own resources; no `JRLoader.loadObject` of user data. Only upstream fix is the 7.x major; revisit if user-supplied report files are ever supported.
+- **CVE-2026-0994** (`protobuf-java`): false positive for the Java jar. The vulnerable function is `json_format.ParseDict()` in the Python runtime; NVD maps the shared protobuf CPE broadly. Kept as a safety net in case the jar re-enters transitively.
+
+The Sonatype OSS Index analyzer is disabled (`ossindexAnalyzerEnabled=false`) because it now rejects anonymous requests with 401; NVD remains the primary feed. `failBuildOnCVSS=7` stays enforced.
+
+CycloneDX SBOM generation is bound to `package` in the quality profile and produces `target/bom.json` + `target/bom.xml` (42 components) satisfying gate 9.
 
 ### 1.4 Test gate remediation (Gate 11/12)
 
@@ -80,7 +98,7 @@ JaCoCo: All coverage checks have been met.
 - `quality` Maven profile added (`mvn verify -Pquality`) containing:
   - **SpotBugs 4.8.6.2 + FindSecBugs 1.13.0** (`check` goal, effort=Max, threshold=Medium). **0 findings; the gate passes and is blocking.** A documented `excludeFilter` (`spotbugs-excludes.xml`) excludes 7 deliberate `REC_CATCH_EXCEPTION` fail-safe catches at DAO/UI boundaries.
   - **Checkstyle 3.6.0** with a purpose-built minimal ruleset (`checkstyle.xml`): EmptyCatchBlock, UnusedImports, EmptyBlock, MissingSwitchDefault, EqualsHashCode, StringLiteralEquality, and a `System.out/err` ban. **0 violations**; only warnings remain (4 `System.out` lines in `ResetPassword.java`, intentional for a CLI utility).
-  - **OWASP Dependency-Check 12.1.0** (skipped unless `NVD_API_KEY` is set; `failBuildOnCVSS=7`).
+  - **OWASP Dependency-Check 12.1.0** (active with `NVD_API_KEY`; `failBuildOnCVSS=7`; suppressions in `dependency-check-suppressions.xml`; first scan remediated to 0 findings above threshold).
   - **CycloneDX 2.9.1** SBOM at package phase.
 - New `ArchitectureTest` (ArchUnit): `uiLayerDoesNotUseJdbc` encodes the UI-to-DAO layering rule; currently `@Disabled` because `BaseDashboard` violates it, so it cannot regress further once enabled. `daoLayerDoesNotDependOnUi` passes today.
 - `System.exit(0)` in `LoginController.handleClose`/`close` replaced with `Platform.exit()` (DM_EXIT resolved).
@@ -145,7 +163,7 @@ The second remediation pass cleared every remaining non-security finding:
 | SEC-07 | Plaintext password fallback path in `authenticate` | Low | OPEN (accepted): lazily upgrades legacy rows to BCrypt; remove once every credential row is hashed |
 | LOG-03 | ~230 `System.out/err` prints | Medium | **CLOSED**: migrated to SLF4J loggers |
 | QUA-04 | Test coverage ~2.3% line (UI layer untested) | Medium | OPEN: JaCoCo ratchet floor in place; raise as tests are added |
-| OPS-05 | OWASP Dependency-Check | Low | OPEN: wired but skipped until `NVD_API_KEY` secret is set |
+| OPS-05 | OWASP Dependency-Check | Low | Fixed: `NVD_API_KEY` secret configured, first scan run, all CVSS >= 7 findings remediated or documented-suppressed |
 
 ### ARC-01 remediation detail (completed)
 

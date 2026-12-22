@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OWASP Dependency-Check suppressions.
+     Each entry documents why a CVE does not apply to this project.
+     Review these when bumping the affected dependency. -->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+
+    <!-- CVE-2025-10492 (jasperreports 6.x): Java deserialization via externally
+         supplied data. Not exploitable here: ReportService only calls
+         JasperCompileManager.compileReport() on .jrxml templates bundled in our
+         own resources and never deserializes user-supplied .jasper/objects
+         (no JRLoader.loadObject usage). Upgrading to jasperreports 7.x is the
+         only upstream fix; revisit if user-provided report files are ever
+         supported. -->
+    <suppress>
+        <notes><![CDATA[
+            Deserialization sink (external .jasper/object streams) is not reachable;
+            app only compiles bundled .jrxml resources. See ReportService.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/net\.sf\.jasperreports/jasperreports@.*$</packageUrl>
+        <cve>CVE-2025-10492</cve>
+    </suppress>
+
+    <!-- CVE-2026-0994 (protobuf-java): the vulnerable code path is
+         google.protobuf.json_format.ParseDict() in the PYTHON runtime.
+         NVD maps it against the protobuf CPE broadly, so dependency-check
+         flags the Java jar as well: false positive for protobuf-java.
+         (protobuf-java is also excluded from mysql-connector-j since the
+         X DevAPI protocol is unused; this entry covers any future
+         transitive re-introduction.) -->
+    <suppress>
+        <notes><![CDATA[
+            Python-side DoS in json_format.ParseDict(); not applicable to the
+            Java runtime. False positive via shared protobuf CPE.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/com\.google\.protobuf/protobuf-java@.*$</packageUrl>
+        <cve>CVE-2026-0994</cve>
+    </suppress>
+
+</suppressions>
