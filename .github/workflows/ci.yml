@@ -39,6 +39,10 @@ jobs:
     # Report-only until the SpotBugs/Checkstyle findings are remediated.
     # Remove continue-on-error to make this a blocking gate.
     continue-on-error: true
+    env:
+      # Secrets are empty strings when unset; steps below skip themselves.
+      NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -55,9 +59,14 @@ jobs:
       # Gate 3: SCA. Needs an NVD API key stored as a repo secret.
       - name: OWASP Dependency-Check
         if: ${{ env.NVD_API_KEY != '' }}
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: mvn -B verify -Pquality -DskipTests -Dowasp.dc.skip=false
+
+      # Gate 23: SonarCloud aggregate quality gate.
+      # Needs SONAR_TOKEN repo secret (free account at sonarcloud.io)
+      # and sonar.organization set in pom.xml.
+      - name: SonarCloud analysis
+        if: ${{ env.SONAR_TOKEN != '' }}
+        run: mvn -B verify sonar:sonar -Psonar
 
       - name: Upload gate reports
         if: always()

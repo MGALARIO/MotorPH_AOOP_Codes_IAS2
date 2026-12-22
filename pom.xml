@@ -23,6 +23,11 @@
         <jackson.version>2.18.2</jackson.version>
         <!-- Set to false to run OWASP Dependency-Check (requires NVD_API_KEY env var) -->
         <owasp.dc.skip>true</owasp.dc.skip>
+        <!-- SonarCloud: fill these in after creating a free org at sonarcloud.io.
+             Analysis runs via `mvn sonar:sonar -Psonar` with SONAR_TOKEN set. -->
+        <sonar.organization>mgalario</sonar.organization>
+        <sonar.projectKey>MGALARIO_payroll-ci-cd-practice</sonar.projectKey>
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
     </properties>
 
     <!-- Pin transitive dependency versions that ship with known CVEs -->
@@ -393,6 +398,26 @@
                                 <goals><goal>makeAggregateBom</goal></goals>
                             </execution>
                         </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!--
+            SonarCloud profile (gate 23: aggregated quality gate).
+            Requires: free SonarCloud account, SONAR_TOKEN env var or repo secret,
+            and sonar.organization set in <properties> above.
+            Run: mvn verify sonar:sonar -Psonar
+            JaCoCo coverage is picked up automatically from target/site/jacoco.
+        -->
+        <profile>
+            <id>sonar</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.sonarsource.scanner.maven</groupId>
+                        <artifactId>sonar-maven-plugin</artifactId>
+                        <version>5.0.0.4389</version>
                     </plugin>
                 </plugins>
             </build>
