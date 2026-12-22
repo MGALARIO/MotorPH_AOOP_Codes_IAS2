@@ -698,3 +698,5 @@ NVD_API_KEY=<key> mvn verify -Pquality -Dowasp.dc.skip=false
 ```
 
 Evidence artifacts land in `target/`: `surefire-reports/`, `site/jacoco/`, `spotbugsXml.xml`, `checkstyle-result.xml`, `bom.json`/`bom.xml`, `dependency-check-report.html`. CI runs both jobs on every push/PR (`.github/workflows/ci.yml`).
+
+SonarCloud aggregate dashboard (gate 23): `mvn verify sonar:sonar -Psonar` with `SONAR_TOKEN` set, or automatic in CI once the `SONAR_TOKEN` repo secret exists. Dashboard: `sonarcloud.io/dashboard?id=MGALARIO_payroll-ci-cd-practice`.

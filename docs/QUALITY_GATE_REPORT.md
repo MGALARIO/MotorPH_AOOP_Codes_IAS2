@@ -107,6 +107,7 @@ JaCoCo: All coverage checks have been met.
 | 19. Lint | FAIL: nothing configured, `-Xlint:none` | PASS: Checkstyle + `-Xlint:all` |
 | 21. Bug patterns | 546 findings (threshold Low) | 309 findings (threshold Medium, gate enforces no growth) |
 | 22. Architecture | FAIL: UI does JDBC directly | Documented; ArchUnit rule added (disabled pending refactor) |
+| 23. Coverage aggregation | absent | PASS: SonarCloud project `MGALARIO_payroll-ci-cd-practice` wired (`-Psonar`, CI auto-runs when `SONAR_TOKEN` secret is set); first analysis uploaded |
 | 26. Clean build | FAIL: could not pass without DB | PASS: `mvn clean verify` green |
 | 30. Observability | slf4j-nop silenced everything | slf4j-simple restores stderr logs; stdout sites still to migrate |
 | 37. Branch protection | N/A | workflow ready; enable in repo settings |
