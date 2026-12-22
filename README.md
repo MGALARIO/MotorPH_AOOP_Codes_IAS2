@@ -219,16 +219,41 @@ All reports use JasperReports templates located in `src/main/resources/reports/`
 - `attendance_report.jrxml` - Attendance timecard template  
 - `payroll_summary_report.jrxml` - Payroll consolidation template
 
+## Software Architecture
+
+The system is a **layered (n-tier) monolith**: a JavaFX desktop application where
+dependencies flow strictly top-down, from the presentation layer to the database.
+
+```
+ui  ->  service  ->  dao  ->  database  ->  MySQL
+           |
+         model (shared domain types)
+```
+
+| Layer | Package | Responsibility |
+|-------|---------|----------------|
+| Presentation | `ui` | JavaFX views and controllers. `BaseDashboard` is the shared shell (navigation, helpers, delegates); 13 package-private `*Views` classes build per-feature screens; `ui.dashboard` holds the role-specific dashboards (`EmployeeDashboard`, `AdminDashboard`, ...) |
+| Business logic | `service` + `service.impl` | Interfaces (`AuthenticationService`, `PayrollService`, ...) with implementations. `DashboardDataService` is the facade through which the UI reaches `DashboardDAO` |
+| Data access | `dao` + `dao.impl` | One DAO interface per entity with JDBC implementations. Row maps expose `java.time` types only, never `java.sql` types |
+| Persistence | `database` | `IDatabaseConnection` abstraction, `MySQLDatabaseConnection` (DBCP2 pooled singleton), `SchemaMigrator` for DDL |
+| Domain model | `model.{auth,employee,leave,payroll}` | `Employee` abstract hierarchy (`RankAndFile`, `Manager`, `HREmployee`, ...), enums, and result objects |
+
+**Patterns used**: DAO (interface per entity), facade (`DashboardDataService`), singleton (`MySQLDatabaseConnection`, `AuthenticationServiceImpl`), factory + strategy for payroll calculation (`PayrollCalculatorFactory` -> `StandardPayrollCalculator` / `EnhancedPayrollCalculator` / `PhilippineDeductionCalculator`).
+
+**Layering is machine-enforced**: `ArchitectureTest` (ArchUnit) fails the build if any `ui` class touches `java.sql` (`uiLayerDoesNotUseJdbc`) or if the DAO layer depends on the UI (`daoLayerDoesNotDependOnUi`).
+
 ## Project Structure
 
 ```
 MotorPH_AOOP_Codes/
 ├── src/main/java/com/motorph/payroll/
-│   ├── dao/                     # all data access
-│   ├── service/                 # business logic
-│   ├── model/                   # domain entities
-│   ├── javafx/                  # UI layer
-│   ├── database/                # connection management
+│   ├── dao/                     # data access interfaces
+│   ├── dao/impl/                # JDBC DAO implementations
+│   ├── service/                 # business logic interfaces
+│   ├── service/impl/            # service implementations
+│   ├── model/                   # domain entities (auth, employee, leave, payroll)
+│   ├── ui/                      # JavaFX presentation layer
+│   ├── database/                # connection management + schema migration
 │   ├── util/                    # reusable helpers
 │   └── validation/              # input validation logic
 ├── src/main/resources/
@@ -244,9 +269,9 @@ MotorPH_AOOP_Codes/
 
 ## Key Dependencies
 
-- **JasperReports 6.20.6**: Professional PDF report generation engine
-- **JavaFX 17**: Modern UI framework for desktop applications
-- **MySQL 8.0+**: Robust relational database backend
+- **JasperReports 6.21.5**: Professional PDF report generation engine
+- **JavaFX 21**: Modern UI framework for desktop applications
+- **MySQL 8.0+** (Connector/J 26.10.0): Robust relational database backend
 - **Maven 3.6+**: Build automation and dependency management
 - **BCrypt**: Secure password hashing for authentication
 
