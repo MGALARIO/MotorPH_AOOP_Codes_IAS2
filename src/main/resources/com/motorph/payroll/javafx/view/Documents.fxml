@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+<?import org.kordamp.ikonli.javafx.*?>
+
+<VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" 
+      fx:controller="com.motorph.payroll.javafx.DocumentsController"
+      style="-fx-background-color: #f5f7fa;">
+    
+    <!-- Header Panel -->
+    <HBox style="-fx-background-color: white; -fx-border-color: #e1e8ed; -fx-border-width: 0 0 1 0; -fx-padding: 20;">
+        <FontIcon iconLiteral="fas-file-alt" iconSize="28" iconColor="#3498db"/>
+        <VBox HBox.hgrow="ALWAYS" style="-fx-padding: 0 0 0 15;">
+            <Label text="Employee Documents" style="-fx-font-size: 24; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+            <Label text="Manage and view your employment documents" style="-fx-font-size: 12; -fx-text-fill: #7f8c8d;"/>
+        </VBox>
+        <Label fx:id="userLabel" text="Employee: [Name]" style="-fx-font-size: 12; -fx-text-fill: #7f8c8d;"/>
+        <Label fx:id="statusLabel" text="Status: Active" style="-fx-font-size: 12; -fx-text-fill: #27ae60; -fx-padding: 0 0 0 20;"/>
+    </HBox>
+    
+    <!-- Main Content -->
+    <ScrollPane fitToWidth="true" fitToHeight="true" style="-fx-background: transparent;">
+        <VBox style="-fx-padding: 20; -fx-spacing: 20;">
+            
+            <!-- Document Categories -->
+            <HBox style="-fx-spacing: 10;">
+                <Button fx:id="allDocumentsButton" text="All Documents" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 16;"/>
+                <Button fx:id="employmentButton" text="Employment" style="-fx-background-color: #ecf0f1; -fx-text-fill: #2c3e50; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 16;"/>
+                <Button fx:id="salaryButton" text="Salary" style="-fx-background-color: #ecf0f1; -fx-text-fill: #2c3e50; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 16;"/>
+                <Button fx:id="taxButton" text="Tax" style="-fx-background-color: #ecf0f1; -fx-text-fill: #2c3e50; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 16;"/>
+                <Button fx:id="benefitsButton" text="Benefits" style="-fx-background-color: #ecf0f1; -fx-text-fill: #2c3e50; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 16;"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="searchField" promptText="Search documents..." prefWidth="250" style="-fx-background-color: white; -fx-border-color: #bdc3c7; -fx-border-radius: 5; -fx-padding: 8 12;"/>
+            </HBox>
+            
+            <!-- Document Statistics -->
+            <HBox style="-fx-spacing: 15;">
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 15; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" HBox.hgrow="ALWAYS">
+                    <FontIcon iconLiteral="fas-file-contract" iconSize="24" iconColor="#3498db"/>
+                    <Label fx:id="totalDocsLabel" text="12" style="-fx-font-size: 24; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                    <Label text="Total Documents" style="-fx-font-size: 12; -fx-text-fill: #7f8c8d;"/>
+                </VBox>
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 15; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" HBox.hgrow="ALWAYS">
+                    <FontIcon iconLiteral="fas-clock" iconSize="24" iconColor="#f39c12"/>
+                    <Label fx:id="pendingDocsLabel" text="2" style="-fx-font-size: 24; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                    <Label text="Pending Updates" style="-fx-font-size: 12; -fx-text-fill: #7f8c8d;"/>
+                </VBox>
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 15; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" HBox.hgrow="ALWAYS">
+                    <FontIcon iconLiteral="fas-check-circle" iconSize="24" iconColor="#27ae60"/>
+                    <Label fx:id="verifiedDocsLabel" text="10" style="-fx-font-size: 24; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                    <Label text="Verified" style="-fx-font-size: 12; -fx-text-fill: #7f8c8d;"/>
+                </VBox>
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 15; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" HBox.hgrow="ALWAYS">
+                    <FontIcon iconLiteral="fas-exclamation-triangle" iconSize="24" iconColor="#e74c3c"/>
+                    <Label fx:id="expiredDocsLabel" text="0" style="-fx-font-size: 24; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                    <Label text="Expired" style="-fx-font-size: 12; -fx-text-fill: #7f8c8d;"/>
+                </VBox>
+            </HBox>
+            
+            <!-- Document Grid -->
+            <GridPane hgap="15" vgap="15">
+                <!-- Employment Documents -->
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="0" GridPane.columnIndex="0" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-file-signature" iconSize="32" iconColor="#3498db"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="Employment Contract" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="PDF • 2.3 MB • Signed" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="Uploaded: Jan 15, 2024" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="Valid until: Dec 31, 2026" style="-fx-font-size: 10; -fx-text-fill: #27ae60; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-id-card" iconSize="32" iconColor="#9b59b6"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="Company ID Card" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="JPG • 456 KB • Active" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #9b59b6; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="Uploaded: Feb 01, 2024" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="Valid until: Dec 31, 2025" style="-fx-font-size: 10; -fx-text-fill: #27ae60; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="0" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-certificate" iconSize="32" iconColor="#e67e22"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="NBI Clearance" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="PDF • 1.8 MB • Verified" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #e67e22; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="Uploaded: Mar 10, 2024" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="Valid until: Mar 09, 2025" style="-fx-font-size: 10; -fx-text-fill: #f39c12; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <!-- Salary Documents -->
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="1" GridPane.columnIndex="0" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-money-check-alt" iconSize="32" iconColor="#27ae60"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="Salary Adjustment" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="PDF • 856 KB • Approved" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="Effective: Jan 01, 2024" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="New Rate: ₱25,000/month" style="-fx-font-size: 10; -fx-text-fill: #27ae60; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="1" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-hand-holding-usd" iconSize="32" iconColor="#16a085"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="Bonus Letter" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="PDF • 423 KB • Received" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #16a085; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="Issued: Dec 20, 2023" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="Amount: ₱15,000" style="-fx-font-size: 10; -fx-text-fill: #27ae60; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="1" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-chart-line" iconSize="32" iconColor="#f39c12"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="Performance Review" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="PDF • 1.2 MB • Completed" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="Review Date: Nov 15, 2023" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="Rating: 4.5/5.0" style="-fx-font-size: 10; -fx-text-fill: #27ae60; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <!-- Tax Documents -->
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="2" GridPane.columnIndex="0" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-file-invoice-dollar" iconSize="32" iconColor="#e74c3c"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="BIR Form 2316" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="PDF • 654 KB • 2023" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="Tax Year: 2023" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="Filed: Apr 15, 2024" style="-fx-font-size: 10; -fx-text-fill: #27ae60; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-receipt" iconSize="32" iconColor="#8e44ad"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="Certificate of Employment" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="PDF • 312 KB • Current" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #8e44ad; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="Issued: Jan 05, 2024" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="Purpose: Bank Application" style="-fx-font-size: 10; -fx-text-fill: #3498db; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="2" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-graduation-cap" iconSize="32" iconColor="#2980b9"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="Promotion Letter" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="PDF • 445 KB • Effective" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #2980b9; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="Promoted: Jun 01, 2023" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="New Position: Senior Developer" style="-fx-font-size: 10; -fx-text-fill: #27ae60; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <!-- Benefits Documents -->
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-heartbeat" iconSize="32" iconColor="#c0392b"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="Health Insurance Card" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="PDF • 1.1 MB • Active" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="Provider: Maxicare" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="Policy #: MC-2024-0456" style="-fx-font-size: 10; -fx-text-fill: #27ae60; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="3" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-piggy-bank" iconSize="32" iconColor="#27ae60"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="SSS Contribution" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="PDF • 234 KB • Updated" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="Member ID: 34-5678901-2" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="Monthly: ₱1,125" style="-fx-font-size: 10; -fx-text-fill: #27ae60; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e8ed; -fx-border-width: 1; -fx-border-radius: 10; -fx-padding: 20; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);" GridPane.rowIndex="3" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS">
+                    <HBox style="-fx-spacing: 10; -fx-alignment: center-left;">
+                        <FontIcon iconLiteral="fas-home" iconSize="32" iconColor="#16a085"/>
+                        <VBox HBox.hgrow="ALWAYS">
+                            <Label text="Pag-IBIG Membership" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                            <Label text="PDF • 189 KB • Active" style="-fx-font-size: 11; -fx-text-fill: #7f8c8d;"/>
+                        </VBox>
+                        <Button text="View" style="-fx-background-color: #16a085; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 6 12;"/>
+                    </HBox>
+                    <Label text="MID: 123456789012" style="-fx-font-size: 10; -fx-text-fill: #95a5a6; -fx-padding: 10 0 0 0;"/>
+                    <Label text="Monthly: ₱200" style="-fx-font-size: 10; -fx-text-fill: #27ae60; -fx-padding: 2 0 0 0;"/>
+                </VBox>
+                
+                <!-- Upload Section -->
+                <VBox style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #3498db; -fx-border-width: 2; -fx-border-radius: 10; -fx-border-style: dashed; -fx-padding: 30; -fx-alignment: center;" GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="3">
+                    <FontIcon iconLiteral="fas-cloud-upload-alt" iconSize="48" iconColor="#3498db"/>
+                    <Label text="Upload New Document" style="-fx-font-size: 18; -fx-font-weight: bold; -fx-text-fill: #2c3e50; -fx-padding: 15 0 5 0;"/>
+                    <Label text="Drag and drop files here or click to browse" style="-fx-font-size: 12; -fx-text-fill: #7f8c8d;"/>
+                    <Button text="Choose Files" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-padding: 10 20; -fx-margin-top: 15;"/>
+                </VBox>
+                
+            </GridPane>
+            
+        </VBox>
+    </ScrollPane>
+    
+</VBox>

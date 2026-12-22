@@ -1,0 +1,85 @@
+/*
+To change this license header, choose License Headers in Project Properties.
+To change this template file, choose Tools | Templates
+and open the template in the editor.
+*/
+/* 
+    Created on : 09 21, 22, 3:19:20 PM
+    Author     : MarcoMan
+    Subscribe our Channel --> https://www.youtube.com/channel/UCPgcmw0LXToDn49akUEJBkQ
+ * Thanks for the support guys! <3
+*/
+
+.left-form{
+    -fx-background-color: #008080;
+    -fx-border-color:#000;
+    -fx-border-width:.4px 0px .4px .4px;
+}
+
+.right-form{
+    -fx-background-color:#fafafa;
+    -fx-border-color:#000;
+    -fx-border-width:.4px .4px .4px 0px;
+}
+
+.close{
+    -fx-background-color:transparent;
+    -fx-cursor:hand;
+}
+.close:hover{
+    -fx-background-color:#ff3547;
+}
+
+.textfield{
+    -fx-background-color:#efefef;
+    -fx-background-radius:4px;
+    -fx-border-color:#000;
+    -fx-border-width:.4px;
+    -fx-border-radius:4px;
+    -fx-font-size:13px;
+    -fx-font-family:"Arial";
+    -fx-text-fill:#000;
+    
+}
+.textfield:focused{
+    -fx-background-color:#fff;
+    -fx-border-color:#008080;
+    -fx-border-width:.8px;
+}
+
+.login-btn{
+    -fx-background-color:#008080;
+    -fx-background-radius:5px;
+    -fx-text-fill:#fff;
+    -fx-font-size:14px;
+    -fx-font-family:"Arial";
+    -fx-cursor:hand;
+}
+.login-btn:hover{
+    -fx-background-color:#006666;
+}
+
+/* Password container styling */
+.password-container {
+    -fx-background-color: white;
+    -fx-background-radius: 6px;
+    -fx-border-color: #e0e0e0;
+    -fx-border-radius: 6px;
+    -fx-border-width: 1px;
+}
+.password-container:focused-within {
+    -fx-border-color: #008080;
+    -fx-border-width: 1.5px;
+}
+
+/* Password toggle button */
+.password-toggle {
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-opacity: 0.6;
+}
+.password-toggle:hover {
+    -fx-opacity: 1.0;
+    -fx-background-color: rgba(0, 128, 128, 0.1);
+    -fx-background-radius: 4px;
+}

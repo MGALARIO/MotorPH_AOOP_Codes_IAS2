@@ -1,0 +1,18 @@
+# Maven build output
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+nbproject/
+
+# Local database credentials (copy db.properties.example instead)
+src/main/resources/db.properties
+
+# OS
+.DS_Store
+Thumbs.db

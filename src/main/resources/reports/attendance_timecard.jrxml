@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports
+              http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="attendance_timecard" pageWidth="612" pageHeight="792"
+              orientation="Portrait"
+              columnWidth="552" leftMargin="30" rightMargin="30"
+              topMargin="25" bottomMargin="25">
+
+    <!-- Employee header info passed as parameters (not from data rows) -->
+    <parameter name="logoPath"      class="java.lang.String"/>
+    <parameter name="generatedBy"   class="java.lang.String"/>
+    <parameter name="generatedDate" class="java.lang.String"/>
+    <parameter name="empId"         class="java.lang.String"/>
+    <parameter name="employeeName"  class="java.lang.String"/>
+    <parameter name="positionDept"  class="java.lang.String"/>
+    <parameter name="periodEndDate" class="java.lang.String"/>
+
+    <!-- Row-level attendance fields only -->
+    <field name="date"       class="java.lang.String"/>
+    <field name="day"        class="java.lang.String"/>
+    <field name="timeIn"     class="java.lang.String"/>
+    <field name="breakOut"   class="java.lang.String"/>
+    <field name="breakIn"    class="java.lang.String"/>
+    <field name="timeOut"    class="java.lang.String"/>
+    <field name="totalHours" class="java.lang.String"/>
+    <field name="remarks"    class="java.lang.String"/>
+
+    <title>
+        <band height="162">
+            <!-- Logo -->
+            <image hAlign="Left" onErrorType="Blank">
+                <reportElement x="0" y="5" width="75" height="55"/>
+                <imageExpression><![CDATA[$P{logoPath}]]></imageExpression>
+            </image>
+            <!-- Company Name -->
+            <staticText>
+                <reportElement x="85" y="5" width="467" height="22"/>
+                <textElement verticalAlignment="Middle">
+                    <font fontName="SansSerif" size="16" isBold="true"/>
+                </textElement>
+                <text><![CDATA[MotorPH]]></text>
+            </staticText>
+            <!-- Address -->
+            <staticText>
+                <reportElement x="85" y="27" width="467" height="12"/>
+                <textElement><font fontName="SansSerif" size="8"/></textElement>
+                <text><![CDATA[7 Jupiter Avenue cor. F. Sandoval Jr., Bagong Nayon, Quezon City]]></text>
+            </staticText>
+            <!-- Phone -->
+            <staticText>
+                <reportElement x="85" y="39" width="467" height="12"/>
+                <textElement><font fontName="SansSerif" size="8"/></textElement>
+                <text><![CDATA[Phone: (028) 911-5071 / (028) 911-5072 / (028) 911-5073   |   Email: corporate@motorph.com]]></text>
+            </staticText>
+            <!-- Divider -->
+            <line>
+                <reportElement x="0" y="58" width="552" height="1"/>
+                <graphicElement><pen lineWidth="2" lineColor="#2c3e50"/></graphicElement>
+            </line>
+            <!-- EMPLOYEE TIMECARD Title -->
+            <staticText>
+                <reportElement x="0" y="63" width="552" height="20"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font fontName="SansSerif" size="13" isBold="true"/>
+                </textElement>
+                <text><![CDATA[EMPLOYEE TIMECARD]]></text>
+            </staticText>
+            <!-- Row 1: Employee ID | Period End Date -->
+            <staticText>
+                <reportElement x="0" y="88" width="105" height="15"/>
+                <textElement><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+                <text><![CDATA[EMPLOYEE ID:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="105" y="88" width="115" height="15"/>
+                <textElement><font fontName="SansSerif" size="9"/></textElement>
+                <textFieldExpression><![CDATA[$P{empId}]]></textFieldExpression>
+            </textField>
+            <staticText>
+                <reportElement x="280" y="88" width="120" height="15"/>
+                <textElement><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+                <text><![CDATA[PERIOD END DATE:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="400" y="88" width="152" height="15"/>
+                <textElement><font fontName="SansSerif" size="9"/></textElement>
+                <textFieldExpression><![CDATA[$P{periodEndDate}]]></textFieldExpression>
+            </textField>
+            <!-- Row 2: Employee Name -->
+            <staticText>
+                <reportElement x="0" y="106" width="105" height="15"/>
+                <textElement><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+                <text><![CDATA[EMPLOYEE NAME:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="105" y="106" width="447" height="15"/>
+                <textElement><font fontName="SansSerif" size="9"/></textElement>
+                <textFieldExpression><![CDATA[$P{employeeName}]]></textFieldExpression>
+            </textField>
+            <!-- Row 3: Position / Department -->
+            <staticText>
+                <reportElement x="0" y="124" width="105" height="15"/>
+                <textElement><font fontName="SansSerif" size="9" isBold="true"/></textElement>
+                <text><![CDATA[POSITION/DEPT:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="105" y="124" width="447" height="15"/>
+                <textElement><font fontName="SansSerif" size="9"/></textElement>
+                <textFieldExpression><![CDATA[$P{positionDept}]]></textFieldExpression>
+            </textField>
+            <!-- Thin separator before table -->
+            <line>
+                <reportElement x="0" y="143" width="552" height="1"/>
+                <graphicElement><pen lineWidth="0.5" lineColor="#cccccc"/></graphicElement>
+            </line>
+        </band>
+    </title>
+
+    <columnHeader>
+        <band height="22">
+            <staticText><reportElement x="0"   y="0" width="55"  height="20" backcolor="#2c3e50" mode="Opaque" forecolor="#FFFFFF"/><textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="8" isBold="true"/></textElement><text><![CDATA[Date]]></text></staticText>
+            <staticText><reportElement x="55"  y="0" width="50"  height="20" backcolor="#2c3e50" mode="Opaque" forecolor="#FFFFFF"/><textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="8" isBold="true"/></textElement><text><![CDATA[Day]]></text></staticText>
+            <staticText><reportElement x="105" y="0" width="72"  height="20" backcolor="#2c3e50" mode="Opaque" forecolor="#FFFFFF"/><textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="8" isBold="true"/></textElement><text><![CDATA[Time In]]></text></staticText>
+            <staticText><reportElement x="177" y="0" width="72"  height="20" backcolor="#2c3e50" mode="Opaque" forecolor="#FFFFFF"/><textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="8" isBold="true"/></textElement><text><![CDATA[Break Out]]></text></staticText>
+            <staticText><reportElement x="249" y="0" width="72"  height="20" backcolor="#2c3e50" mode="Opaque" forecolor="#FFFFFF"/><textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="8" isBold="true"/></textElement><text><![CDATA[Break In]]></text></staticText>
+            <staticText><reportElement x="321" y="0" width="72"  height="20" backcolor="#2c3e50" mode="Opaque" forecolor="#FFFFFF"/><textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="8" isBold="true"/></textElement><text><![CDATA[Time Out]]></text></staticText>
+            <staticText><reportElement x="393" y="0" width="85"  height="20" backcolor="#2c3e50" mode="Opaque" forecolor="#FFFFFF"/><textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="8" isBold="true"/></textElement><text><![CDATA[Total Hours]]></text></staticText>
+            <staticText><reportElement x="478" y="0" width="74"  height="20" backcolor="#2c3e50" mode="Opaque" forecolor="#FFFFFF"/><textElement textAlignment="Center" verticalAlignment="Middle"><font fontName="SansSerif" size="8" isBold="true"/></textElement><text><![CDATA[Remarks]]></text></staticText>
+        </band>
+    </columnHeader>
+
+    <detail>
+        <band height="16">
+            <textField><reportElement x="0"   y="0" width="55"  height="15"/><textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement><textFieldExpression><![CDATA[$F{date}]]></textFieldExpression></textField>
+            <textField><reportElement x="55"  y="0" width="50"  height="15"/><textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement><textFieldExpression><![CDATA[$F{day}]]></textFieldExpression></textField>
+            <textField><reportElement x="105" y="0" width="72"  height="15"/><textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement><textFieldExpression><![CDATA[$F{timeIn}]]></textFieldExpression></textField>
+            <textField><reportElement x="177" y="0" width="72"  height="15"/><textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement><textFieldExpression><![CDATA[$F{breakOut}]]></textFieldExpression></textField>
+            <textField><reportElement x="249" y="0" width="72"  height="15"/><textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement><textFieldExpression><![CDATA[$F{breakIn}]]></textFieldExpression></textField>
+            <textField><reportElement x="321" y="0" width="72"  height="15"/><textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement><textFieldExpression><![CDATA[$F{timeOut}]]></textFieldExpression></textField>
+            <textField><reportElement x="393" y="0" width="85"  height="15"/><textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement><textFieldExpression><![CDATA[$F{totalHours}]]></textFieldExpression></textField>
+            <textField><reportElement x="478" y="0" width="74"  height="15"/><textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement><textFieldExpression><![CDATA[$F{remarks}]]></textFieldExpression></textField>
+            <line><reportElement x="0" y="15" width="552" height="1" forecolor="#e5e7eb"/><graphicElement><pen lineWidth="0.3"/></graphicElement></line>
+        </band>
+    </detail>
+
+    <pageFooter>
+        <band height="22">
+            <textField>
+                <reportElement x="0" y="4" width="370" height="14"/>
+                <textElement><font fontName="SansSerif" size="8" isItalic="true"/></textElement>
+                <textFieldExpression><![CDATA["Generated by: " + $P{generatedBy} + "   |   " + $P{generatedDate}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="370" y="4" width="182" height="14"/>
+                <textElement textAlignment="Right"><font fontName="SansSerif" size="8"/></textElement>
+                <textFieldExpression><![CDATA["Page " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+</jasperReport>

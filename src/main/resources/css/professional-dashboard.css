@@ -1,0 +1,199 @@
+/* Professional Dashboard CSS for MotorPH Payroll System */
+
+/* Root styles */
+.root {
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+    -fx-font-size: 14px;
+    -fx-background-color: #f5f7fa;
+}
+
+/* Welcome section styles */
+.welcome-section {
+    -fx-background-color: white;
+    -fx-background-radius: 10px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.1), 10, 0.5, 0, 5);
+    -fx-padding: 20px;
+}
+
+.user-header {
+    -fx-spacing: 20px;
+    -fx-alignment: center-left;
+}
+
+.user-info {
+    -fx-spacing: 5px;
+}
+
+.welcome-label {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2c3e50;
+}
+
+.role-label {
+    -fx-font-size: 14px;
+    -fx-text-fill: #7f8c8d;
+}
+
+/* Stat card styles */
+.stat-card {
+    -fx-background-color: white;
+    -fx-background-radius: 8px;
+    -fx-border-color: #e9ecef;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.1), 5, 0.5, 0, 3);
+    -fx-alignment: center;
+    -fx-spacing: 10px;
+    -fx-pref-width: 180px;
+    -fx-pref-height: 100px;
+}
+
+.stat-value {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.stat-title {
+    -fx-font-size: 12px;
+    -fx-text-fill: #64748b;
+}
+
+/* Module card styles */
+.module-card {
+    -fx-background-color: white;
+    -fx-background-radius: 10px;
+    -fx-border-color: #e9ecef;
+    -fx-border-width: 1px;
+    -fx-border-radius: 10px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.1), 10, 0.5, 0, 5);
+    -fx-alignment: center;
+    -fx-spacing: 15px;
+    -fx-pref-width: 250px;
+    -fx-pref-height: 150px;
+    -fx-padding: 20px;
+}
+
+.module-card:hover {
+    -fx-background-color: #f8f9fa;
+    -fx-border-color: #3498db;
+    -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(52, 152, 219, 0.2), 15, 0.5, 0, 8);
+}
+
+.module-icon {
+    -fx-font-size: 32px;
+}
+
+.module-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2c3e50;
+}
+
+.module-description {
+    -fx-font-size: 11px;
+    -fx-text-fill: #7f8c8d;
+    -fx-wrap-text: true;
+    -fx-text-alignment: center;
+}
+
+/* Status bar styles */
+.status-bar {
+    -fx-background-color: #2c3e50;
+    -fx-border-color: #34495e;
+    -fx-border-width: 1px 0px 0px 0px;
+    -fx-padding: 10px;
+    -fx-alignment: center;
+}
+
+.status-label {
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+}
+
+.logout-button {
+    -fx-background-color: #e74c3c;
+    -fx-text-fill: white;
+    -fx-background-radius: 5px;
+    -fx-cursor: hand;
+    -fx-padding: 8px 16px;
+}
+
+.logout-button:hover {
+    -fx-background-color: #c0392b;
+}
+
+/* Grid styles */
+.modules-grid {
+    -fx-hgap: 20px;
+    -fx-vgap: 20px;
+    -fx-padding: 20px;
+}
+
+/* Utility classes */
+.text-center {
+    -fx-text-alignment: center;
+}
+
+.text-white {
+    -fx-text-fill: white;
+}
+
+.bg-primary {
+    -fx-background-color: #3498db;
+}
+
+.bg-success {
+    -fx-background-color: #28a745;
+}
+
+.bg-warning {
+    -fx-background-color: #ffc107;
+}
+
+.bg-danger {
+    -fx-background-color: #dc3545;
+}
+
+.bg-info {
+    -fx-background-color: #17a2b8;
+}
+
+/* Responsive design */
+@media (max-width: 1200px) {
+    .modules-grid {
+        -fx-hgap: 15px;
+        -fx-vgap: 15px;
+    }
+    
+    .module-card {
+        -fx-pref-width: 200px;
+        -fx-pref-height: 120px;
+    }
+}
+
+@media (max-width: 768px) {
+    .modules-grid {
+        -fx-hgap: 10px;
+        -fx-vgap: 10px;
+    }
+    
+    .module-card {
+        -fx-pref-width: 150px;
+        -fx-pref-height: 100px;
+    }
+    
+    .module-icon {
+        -fx-font-size: 24px;
+    }
+    
+    .module-title {
+        -fx-font-size: 12px;
+    }
+    
+    .module-description {
+        -fx-font-size: 10px;
+    }
+}

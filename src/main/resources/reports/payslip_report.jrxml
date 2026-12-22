@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports
+              http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="payslip_report" pageWidth="595" pageHeight="842"
+              columnWidth="515" leftMargin="40" rightMargin="40"
+              topMargin="30" bottomMargin="60" whenNoDataType="AllSectionsNoDetail">
+
+    <!-- Parameters passed from Java -->
+    <parameter name="companyName"      class="java.lang.String"/>
+    <parameter name="logoPath"         class="java.lang.String"/>
+    <parameter name="payslipNo"        class="java.lang.String"/>
+    <parameter name="employeeName"     class="java.lang.String"/>
+    <parameter name="empId"            class="java.lang.String"/>
+    <parameter name="position"         class="java.lang.String"/>
+    <parameter name="department"       class="java.lang.String"/>
+    <parameter name="periodStart"      class="java.lang.String"/>
+    <parameter name="periodEnd"        class="java.lang.String"/>
+    <parameter name="daysWorked"       class="java.lang.Integer"/>
+    <parameter name="overtimeHours"    class="java.lang.Double"/>
+    <parameter name="monthlyRate"      class="java.lang.Double"/>
+    <parameter name="dailyRate"        class="java.lang.Double"/>
+    <parameter name="basicPayEarned"   class="java.lang.Double"/>
+    <parameter name="overtimePay"      class="java.lang.Double"/>
+    <parameter name="riceSubsidy"      class="java.lang.Double"/>
+    <parameter name="phoneAllowance"   class="java.lang.Double"/>
+    <parameter name="clothingAllowance" class="java.lang.Double"/>
+    <parameter name="grossIncome"      class="java.lang.Double"/>
+    <parameter name="sss"              class="java.lang.Double"/>
+    <parameter name="philhealth"       class="java.lang.Double"/>
+    <parameter name="pagibig"          class="java.lang.Double"/>
+    <parameter name="withholdingTax"   class="java.lang.Double"/>
+    <parameter name="totalDeductions"  class="java.lang.Double"/>
+    <parameter name="totalBenefits"    class="java.lang.Double"/>
+    <parameter name="takeHomePay"      class="java.lang.Double"/>
+
+    <title>
+        <band height="110">
+            <!-- MotorPH Logo on the left -->
+            <image hAlign="Left" onErrorType="Blank">
+                <reportElement x="0" y="5" width="80" height="60"/>
+                <imageExpression><![CDATA[$P{logoPath}]]></imageExpression>
+            </image>
+            <!-- Company Name -->
+            <staticText>
+                <reportElement x="90" y="5" width="425" height="24"/>
+                <textElement verticalAlignment="Middle">
+                    <font fontName="SansSerif" size="18" isBold="true"/>
+                </textElement>
+                <text><![CDATA[MotorPH]]></text>
+            </staticText>
+            <!-- Company Address -->
+            <staticText>
+                <reportElement x="90" y="29" width="425" height="14"/>
+                <textElement><font fontName="SansSerif" size="9"/></textElement>
+                <text><![CDATA[7 Jupiter Avenue cor. F. Sandoval Jr., Bagong Nayon, Quezon City]]></text>
+            </staticText>
+            <!-- Company Phone -->
+            <staticText>
+                <reportElement x="90" y="43" width="425" height="14"/>
+                <textElement><font fontName="SansSerif" size="9"/></textElement>
+                <text><![CDATA[Phone: (028) 911-5071 / (028) 911-5072 / (028) 911-5073]]></text>
+            </staticText>
+            <!-- Company Email -->
+            <staticText>
+                <reportElement x="90" y="57" width="425" height="14"/>
+                <textElement><font fontName="SansSerif" size="9"/></textElement>
+                <text><![CDATA[Email: corporate@motorph.com]]></text>
+            </staticText>
+            <!-- Divider line -->
+            <line>
+                <reportElement x="0" y="78" width="515" height="1"/>
+                <graphicElement><pen lineWidth="2" lineColor="#2c3e50"/></graphicElement>
+            </line>
+            <!-- Payslip Title -->
+            <staticText>
+                <reportElement x="0" y="85" width="515" height="22"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font fontName="SansSerif" size="14" isBold="true"/>
+                </textElement>
+                <text><![CDATA[EMPLOYEE PAYSLIP]]></text>
+            </staticText>
+        </band>
+    </title>
+
+    <detail>
+        <band height="590">
+            <!-- ─── HEADER INFO (Payslip No, Emp ID, Name, Period Dates) ─── -->
+            <staticText><reportElement x="0" y="5" width="110" height="15"/><textElement><font fontName="SansSerif" size="9" isBold="true"/></textElement><text><![CDATA[PAYSLIP NO]]></text></staticText>
+            <textField><reportElement x="110" y="5" width="170" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[$P{payslipNo}]]></textFieldExpression></textField>
+            <staticText><reportElement x="290" y="5" width="130" height="15"/><textElement><font fontName="SansSerif" size="9" isBold="true"/></textElement><text><![CDATA[PERIOD START DATE]]></text></staticText>
+            <textField><reportElement x="420" y="5" width="95" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[$P{periodStart}]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="0" y="22" width="110" height="15"/><textElement><font fontName="SansSerif" size="9" isBold="true"/></textElement><text><![CDATA[EMPLOYEE ID]]></text></staticText>
+            <textField><reportElement x="110" y="22" width="170" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[$P{empId}]]></textFieldExpression></textField>
+            <staticText><reportElement x="290" y="22" width="130" height="15"/><textElement><font fontName="SansSerif" size="9" isBold="true"/></textElement><text><![CDATA[PERIOD END DATE]]></text></staticText>
+            <textField><reportElement x="420" y="22" width="95" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[$P{periodEnd}]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="0" y="39" width="110" height="15"/><textElement><font fontName="SansSerif" size="9" isBold="true"/></textElement><text><![CDATA[EMPLOYEE NAME]]></text></staticText>
+            <textField><reportElement x="110" y="39" width="170" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[$P{employeeName}]]></textFieldExpression></textField>
+            <staticText><reportElement x="290" y="39" width="130" height="15"/><textElement><font fontName="SansSerif" size="9" isBold="true"/></textElement><text><![CDATA[POSITION]]></text></staticText>
+            <textField><reportElement x="420" y="39" width="95" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[$P{position}]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="290" y="56" width="130" height="15"/><textElement><font fontName="SansSerif" size="9" isBold="true"/></textElement><text><![CDATA[DEPARTMENT]]></text></staticText>
+            <textField><reportElement x="420" y="56" width="95" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[$P{department}]]></textFieldExpression></textField>
+
+            <!-- ─── EARNINGS ─── -->
+            <staticText>
+                <reportElement x="0" y="85" width="515" height="18" backcolor="#E8ECF0" mode="Opaque"/>
+                <textElement verticalAlignment="Middle">
+                    <font fontName="SansSerif" size="10" isBold="true"/>
+                </textElement>
+                <text><![CDATA[  EARNINGS]]></text>
+            </staticText>
+
+            <staticText><reportElement x="10" y="109" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Monthly Salary]]></text></staticText>
+            <textField><reportElement x="350" y="109" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{monthlyRate})]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="10" y="126" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Daily Rate]]></text></staticText>
+            <textField><reportElement x="350" y="126" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{dailyRate})]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="10" y="143" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Days Worked]]></text></staticText>
+            <textField><reportElement x="350" y="143" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[$P{daysWorked}.toString()]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="10" y="160" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Overtime]]></text></staticText>
+            <textField><reportElement x="350" y="160" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("%.0f", $P{overtimeHours})]]></textFieldExpression></textField>
+
+            <line><reportElement x="10" y="180" width="500" height="1"/><graphicElement><pen lineWidth="0.5" lineColor="#adb5bd"/></graphicElement></line>
+            <staticText><reportElement x="10" y="184" width="250" height="15"/><textElement><font fontName="SansSerif" size="10" isBold="true"/></textElement><text><![CDATA[GROSS INCOME]]></text></staticText>
+            <textField><reportElement x="350" y="184" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="10" isBold="true"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{grossIncome})]]></textFieldExpression></textField>
+
+            <!-- ─── BENEFITS ─── -->
+            <staticText>
+                <reportElement x="0" y="212" width="515" height="18" backcolor="#E8ECF0" mode="Opaque"/>
+                <textElement verticalAlignment="Middle">
+                    <font fontName="SansSerif" size="10" isBold="true"/>
+                </textElement>
+                <text><![CDATA[  BENEFITS]]></text>
+            </staticText>
+
+            <staticText><reportElement x="10" y="236" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Rice Subsidy]]></text></staticText>
+            <textField><reportElement x="350" y="236" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{riceSubsidy})]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="10" y="253" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Phone Allowance]]></text></staticText>
+            <textField><reportElement x="350" y="253" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{phoneAllowance})]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="10" y="270" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Clothing Allowance]]></text></staticText>
+            <textField><reportElement x="350" y="270" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{clothingAllowance})]]></textFieldExpression></textField>
+
+            <line><reportElement x="10" y="290" width="500" height="1"/><graphicElement><pen lineWidth="0.5" lineColor="#adb5bd"/></graphicElement></line>
+            <staticText><reportElement x="10" y="294" width="250" height="15"/><textElement><font fontName="SansSerif" size="10" isBold="true"/></textElement><text><![CDATA[TOTAL]]></text></staticText>
+            <textField><reportElement x="350" y="294" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="10" isBold="true"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{totalBenefits})]]></textFieldExpression></textField>
+
+            <!-- ─── DEDUCTIONS ─── -->
+            <staticText>
+                <reportElement x="0" y="322" width="515" height="18" backcolor="#E8ECF0" mode="Opaque"/>
+                <textElement verticalAlignment="Middle">
+                    <font fontName="SansSerif" size="10" isBold="true"/>
+                </textElement>
+                <text><![CDATA[  DEDUCTIONS]]></text>
+            </staticText>
+
+            <staticText><reportElement x="10" y="346" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Social Security System]]></text></staticText>
+            <textField><reportElement x="350" y="346" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{sss})]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="10" y="363" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Philhealth]]></text></staticText>
+            <textField><reportElement x="350" y="363" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{philhealth})]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="10" y="380" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Pag-Ibig]]></text></staticText>
+            <textField><reportElement x="350" y="380" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{pagibig})]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="10" y="397" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Withholding Tax]]></text></staticText>
+            <textField><reportElement x="350" y="397" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{withholdingTax})]]></textFieldExpression></textField>
+
+            <line><reportElement x="10" y="417" width="500" height="1"/><graphicElement><pen lineWidth="0.5" lineColor="#adb5bd"/></graphicElement></line>
+            <staticText><reportElement x="10" y="421" width="250" height="15"/><textElement><font fontName="SansSerif" size="10" isBold="true"/></textElement><text><![CDATA[TOTAL DEDUCTIONS]]></text></staticText>
+            <textField><reportElement x="350" y="421" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="10" isBold="true"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{totalDeductions})]]></textFieldExpression></textField>
+
+            <!-- ─── SUMMARY ─── -->
+            <staticText>
+                <reportElement x="0" y="449" width="515" height="18" backcolor="#2c3e50" mode="Opaque" forecolor="#FFFFFF"/>
+                <textElement verticalAlignment="Middle">
+                    <font fontName="SansSerif" size="10" isBold="true"/>
+                </textElement>
+                <text><![CDATA[  SUMMARY]]></text>
+            </staticText>
+
+            <staticText><reportElement x="10" y="473" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Gross Income]]></text></staticText>
+            <textField><reportElement x="350" y="473" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{grossIncome})]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="10" y="490" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Benefits]]></text></staticText>
+            <textField><reportElement x="350" y="490" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{totalBenefits})]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="10" y="507" width="250" height="15"/><textElement><font fontName="SansSerif" size="9"/></textElement><text><![CDATA[Deductions]]></text></staticText>
+            <textField><reportElement x="350" y="507" width="160" height="15"/><textElement textAlignment="Right"><font fontName="SansSerif" size="9"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{totalDeductions})]]></textFieldExpression></textField>
+
+            <line><reportElement x="10" y="527" width="500" height="1"/><graphicElement><pen lineWidth="1.5" lineColor="#2c3e50"/></graphicElement></line>
+
+            <staticText><reportElement x="10" y="533" width="250" height="20"/><textElement verticalAlignment="Middle"><font fontName="SansSerif" size="12" isBold="true"/></textElement><text><![CDATA[TAKE HOME PAY]]></text></staticText>
+            <textField><reportElement x="350" y="533" width="160" height="20" forecolor="#28a745"/><textElement textAlignment="Right" verticalAlignment="Middle"><font fontName="SansSerif" size="12" isBold="true"/></textElement><textFieldExpression><![CDATA[String.format("\u20b1%,.2f", $P{takeHomePay})]]></textFieldExpression></textField>
+
+            <!-- Footer note -->
+            <staticText>
+                <reportElement x="0" y="565" width="515" height="25"/>
+                <textElement textAlignment="Center">
+                    <font fontName="SansSerif" size="8" isItalic="true"/>
+                </textElement>
+                <text><![CDATA[This is a system-generated payslip. For any discrepancies, please file a dispute through the MotorPH Payroll System.]]></text>
+            </staticText>
+        </band>
+    </detail>
+
+</jasperReport>

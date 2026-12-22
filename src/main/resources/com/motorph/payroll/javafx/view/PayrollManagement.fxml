@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox xmlns="http://javafx.com/javafx/11" xmlns:fx="http://javafx.com/fxml/1" 
+      fx:controller="com.motorph.payroll.javafx.PayrollManagementController"
+      spacing="20" style="-fx-padding: 20; -fx-background-color: #f5f7fa;">
+    
+    <children>
+        <!-- Header -->
+        <HBox spacing="20" alignment="CENTER_LEFT">
+            <children>
+                <Label text="Payroll Management" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="userLabel" text="User: " style="-fx-font-size: 14px; -fx-text-fill: #7f8c8d;"/>
+            </children>
+        </HBox>
+        
+        <!-- Tab Pane -->
+        <TabPane fx:id="payrollTabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
+            <tabs>
+                <!-- Payroll Generation Tab -->
+                <Tab text="Payroll Generation" closable="false">
+                    <content>
+                        <VBox spacing="20" style="-fx-padding: 20;">
+                            <children>
+                                <!-- Payroll Generation Controls -->
+                                <HBox spacing="10" alignment="CENTER_LEFT" style="-fx-padding: 10;">
+                                    <children>
+                                        <DatePicker fx:id="startDatePicker" promptText="Start Date"/>
+                                        <DatePicker fx:id="endDatePicker" promptText="End Date"/>
+                                        <ComboBox fx:id="payrollTypeComboBox" prefWidth="150"/>
+                                        <Button fx:id="generatePayrollButton" text="Generate Payroll" 
+                                                style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10px 20px;"/>
+                                        
+                                        <Button fx:id="saveToDatabaseButton" text="Save to Database" 
+                                                style="-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10px 20px;" 
+                                                disable="true"/>
+                                    </children>
+                                </HBox>
+                                
+                                <!-- Progress Bar -->
+                                <ProgressBar fx:id="payrollProgressBar" visible="false" maxWidth="Infinity"/>
+                                
+                                <!-- Status Area -->
+                                <TitledPane text="Generation Status" expanded="true" VBox.vgrow="NEVER">
+                                    <content>
+                                        <TextArea fx:id="payrollStatusTextArea" prefHeight="100" editable="false" 
+                                                  style="-fx-font-family: monospace;"/>
+                                    </content>
+                                </TitledPane>
+                                
+                                <!-- Results Table -->
+                                <TitledPane text="Generation Results" expanded="true" VBox.vgrow="ALWAYS">
+                                    <content>
+                                        <TableView fx:id="payrollResultsTable" VBox.vgrow="ALWAYS">
+                                            <columns>
+                                                <!-- Basic Information -->
+                                                <TableColumn fx:id="employeeIdColumn" text="Employee ID" prefWidth="100"/>
+                                                <TableColumn fx:id="payslipNoColumn" text="Payslip No" prefWidth="120"/>
+                                                
+                                                <!-- Payroll Transaction Fields (from stored procedure) -->
+                                                <TableColumn fx:id="basicPayColumn" text="Basic Pay" prefWidth="120"/>
+                                                <TableColumn fx:id="daysWorkedColumn" text="Days Worked" prefWidth="100"/>
+                                                <TableColumn fx:id="overtimeHoursColumn" text="OT Hours" prefWidth="80"/>
+                                                <TableColumn fx:id="grossIncomeColumn" text="Gross Income" prefWidth="130"/>
+                                                <TableColumn fx:id="totalDeductionsColumn" text="Total Deductions" prefWidth="130"/>
+                                                <TableColumn fx:id="netIncomeColumn" text="Net Income" prefWidth="120"/>
+                                                
+                                                <!-- Additional Info -->
+                                                <TableColumn fx:id="generatedByColumn" text="Generated By" prefWidth="130"/>
+                                                <TableColumn fx:id="statusColumn" text="Status" prefWidth="80"/>
+                                            </columns>
+                                        </TableView>
+                                    </content>
+                                </TitledPane>
+                            </children>
+                        </VBox>
+                    </content>
+                </Tab>
+
+                <!-- Payroll Simulation Tab -->
+                <Tab text="Payroll Simulation" closable="false">
+                    <content>
+                        <VBox spacing="20" style="-fx-padding: 20;">
+                            <children>
+                                <HBox spacing="20" alignment="TOP_LEFT">
+                                    <children>
+                                        <TitledPane text="Scenario Inputs" expanded="true" HBox.hgrow="ALWAYS">
+                                            <content>
+                                                <GridPane hgap="12" vgap="10" style="-fx-padding: 10;">
+                                                    <children>
+                                                        <Label text="Base Salary (Monthly):" GridPane.rowIndex="0" GridPane.columnIndex="0" style="-fx-font-weight: bold;"/>
+                                                        <TextField fx:id="simBaseSalaryField" promptText="e.g., 30000" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+                                                        <Label text="Rice Subsidy:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                                                        <TextField fx:id="simRiceSubsidyField" promptText="e.g., 1500" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                                                        <Label text="Phone Allowance:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                                                        <TextField fx:id="simPhoneAllowanceField" promptText="e.g., 1000" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+                                                        <Label text="Clothing Allowance:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                                                        <TextField fx:id="simClothingAllowanceField" promptText="e.g., 800" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+                                                        <Label text="Overtime Hours:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                                                        <TextField fx:id="simOvertimeHoursField" promptText="e.g., 10" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+                                                        <Separator GridPane.rowIndex="5" GridPane.columnIndex="0" GridPane.columnSpan="2"/>
+
+                                                        <Label text="Overrides (optional)" GridPane.rowIndex="6" GridPane.columnIndex="0" style="-fx-font-weight: bold;"/>
+                                                        <Label text=" " GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+
+                                                        <CheckBox fx:id="simOverrideTaxCheck" text="Override Tax" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
+                                                        <TextField fx:id="simTaxOverrideField" promptText="Amount" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+
+                                                        <CheckBox fx:id="simOverrideSssCheck" text="Override SSS" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
+                                                        <TextField fx:id="simSssOverrideField" promptText="Amount" GridPane.rowIndex="8" GridPane.columnIndex="1"/>
+
+                                                        <CheckBox fx:id="simOverridePhilhealthCheck" text="Override PhilHealth" GridPane.rowIndex="9" GridPane.columnIndex="0"/>
+                                                        <TextField fx:id="simPhilhealthOverrideField" promptText="Amount" GridPane.rowIndex="9" GridPane.columnIndex="1"/>
+
+                                                        <CheckBox fx:id="simOverridePagibigCheck" text="Override Pag-IBIG" GridPane.rowIndex="10" GridPane.columnIndex="0"/>
+                                                        <TextField fx:id="simPagibigOverrideField" promptText="Amount" GridPane.rowIndex="10" GridPane.columnIndex="1"/>
+
+                                                        <CheckBox fx:id="simOverrideBenefitsCheck" text="Override Benefits" GridPane.rowIndex="11" GridPane.columnIndex="0"/>
+                                                        <TextField fx:id="simBenefitsOverrideField" promptText="Amount" GridPane.rowIndex="11" GridPane.columnIndex="1"/>
+
+                                                        <Button fx:id="calculateSimulationButton" text="Calculate"
+                                                                GridPane.rowIndex="12" GridPane.columnIndex="1"
+                                                                style="-fx-background-color: #8e44ad; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10px 20px;"/>
+                                                    </children>
+                                                </GridPane>
+                                            </content>
+                                        </TitledPane>
+
+                                        <TitledPane text="Results" expanded="true" HBox.hgrow="ALWAYS">
+                                            <content>
+                                                <GridPane hgap="12" vgap="10" style="-fx-padding: 10;">
+                                                    <children>
+                                                        <Label text="Gross Income:" GridPane.rowIndex="0" GridPane.columnIndex="0" style="-fx-font-weight: bold;"/>
+                                                        <Label fx:id="simGrossIncomeValue" text="₱0.00" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+                                                        <Label text="Tax:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                                                        <Label fx:id="simTaxValue" text="₱0.00" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                                                        <Label text="SSS:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                                                        <Label fx:id="simSssValue" text="₱0.00" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+                                                        <Label text="PhilHealth:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                                                        <Label fx:id="simPhilhealthValue" text="₱0.00" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+                                                        <Label text="Pag-IBIG:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                                                        <Label fx:id="simPagibigValue" text="₱0.00" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+                                                        <Label text="Benefits:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                                                        <Label fx:id="simBenefitsValue" text="₱0.00" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+
+                                                        <Separator GridPane.rowIndex="6" GridPane.columnIndex="0" GridPane.columnSpan="2"/>
+
+                                                        <Label text="Total Deductions:" GridPane.rowIndex="7" GridPane.columnIndex="0" style="-fx-font-weight: bold;"/>
+                                                        <Label fx:id="simTotalDeductionsValue" text="₱0.00" GridPane.rowIndex="7" GridPane.columnIndex="1" style="-fx-font-weight: bold;"/>
+
+                                                        <Label text="Net Pay:" GridPane.rowIndex="8" GridPane.columnIndex="0" style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+                                                        <Label fx:id="simNetPayValue" text="₱0.00" GridPane.rowIndex="8" GridPane.columnIndex="1" style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+                                                    </children>
+                                                </GridPane>
+                                            </content>
+                                        </TitledPane>
+                                    </children>
+                                </HBox>
+
+                                <TitledPane text="Simulation Notes" expanded="true" VBox.vgrow="NEVER">
+                                    <content>
+                                        <TextArea fx:id="simulationNotesTextArea" prefHeight="90" editable="false"
+                                                  style="-fx-font-family: monospace;"/>
+                                    </content>
+                                </TitledPane>
+                            </children>
+                        </VBox>
+                    </content>
+                </Tab>
+                
+                <!-- Monthly Report Tab -->
+                <Tab text="Monthly Summary Report" closable="false">
+                    <content>
+                        <VBox spacing="20" style="-fx-padding: 20;">
+                            <children>
+                                <!-- Report Configuration -->
+                                <GridPane hgap="20" vgap="15">
+                                    <children>
+                                        <Label text="Year:" GridPane.rowIndex="0" GridPane.columnIndex="0" 
+                                               style="-fx-font-weight: bold;"/>
+                                        <ComboBox fx:id="yearComboBox" GridPane.rowIndex="0" GridPane.columnIndex="1" 
+                                                  prefWidth="150"/>
+                                        
+                                        <Label text="Month:" GridPane.rowIndex="0" GridPane.columnIndex="2" 
+                                               style="-fx-font-weight: bold;"/>
+                                        <ComboBox fx:id="monthComboBox" GridPane.rowIndex="0" GridPane.columnIndex="3" 
+                                                  prefWidth="150"/>
+                                        
+                                        <Button fx:id="generateReportButton" text="Generate Report" 
+                                                GridPane.rowIndex="1" GridPane.columnIndex="3" 
+                                                style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10 20;"/>
+                                    </children>
+                                </GridPane>
+                                
+                                <!-- Status Area -->
+                                <TitledPane text="Report Status" expanded="true" VBox.vgrow="NEVER">
+                                    <content>
+                                        <TextArea fx:id="reportStatusTextArea" prefHeight="100" editable="false" 
+                                                  style="-fx-font-family: monospace;"/>
+                                    </content>
+                                </TitledPane>
+                                
+                                <!-- Report Summary Table -->
+                                <TitledPane text="Department Summary" expanded="true" VBox.vgrow="ALWAYS">
+                                    <content>
+                                        <TableView fx:id="reportSummaryTable" VBox.vgrow="ALWAYS">
+                                            <columns>
+                                                <TableColumn fx:id="departmentColumn" text="Department" prefWidth="200"/>
+                                                <TableColumn fx:id="employeeCountColumn" text="Employees" prefWidth="100"/>
+                                                <TableColumn fx:id="totalPayColumn" text="Total Net Pay" prefWidth="150"/>
+                                            </columns>
+                                        </TableView>
+                                    </content>
+                                </TitledPane>
+                            </children>
+                        </VBox>
+                    </content>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </children>
+</VBox>
