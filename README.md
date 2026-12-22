@@ -657,11 +657,11 @@ The project is assessed against a **release quality gate** framework (shift-left
 | SEC-04 | SCA | High | `mysql-connector-j:8.0.33` affected by CVE-2023-22102 | `pom.xml` | **Fixed**: now at 26.10.0 (later Dependency-Check scan also cleared CVE-2025-30706 and 4 newer CPU CVEs) |
 | SEC-05 | SCA | High | Transitive `protobuf-java:3.21.9` affected by CVE-2024-7254 (DoS) | via mysql-connector-j | **Fixed**: jar excluded entirely (X DevAPI protocol unused); cannot re-enter silently |
 | SEC-06 | SCA | Medium | `javafx-web:17.0.2` bundles outdated WebKit engine | `pom.xml` | **Fixed**: JavaFX 21.0.6 LTS |
-| SEC-07 | Auth logic | Low | Legacy plaintext password compare path kept for lazy upgrade to BCrypt | `AuthenticationServiceImpl.authenticate` | Accepted (migration path; remove once all rows hashed) |
+| SEC-07 | Auth logic | Low | Legacy plaintext password compare path kept for lazy upgrade to BCrypt | `AuthenticationServiceImpl.authenticate` | **Fixed**: plaintext fallback removed; unhashed rows rejected (rehash via `ResetPassword`) |
 | SEC-08 | Error handling | Medium | `System.exit(0)` called inside FXML controller | `LoginController.handleClose/close` | **Fixed**: `Platform.exit()` |
 | SEC-09 | Logging | Medium | `slf4j-nop` silences all logging; ~230 `System.out/err` prints; no audit trail | `pom.xml`, codebase-wide | **Fixed**: slf4j-simple active; print sites migrated to SLF4J loggers |
 | LOG-01 | Tests | High | DB-dependent tests masquerade as unit tests; suite fails without live MySQL | `service/*Test.java` | **Fixed**: `@RequiresDatabase` gating; suite is green with or without DB |
-| LOG-02 | Coverage | Medium | No coverage measurement or gate (no JaCoCo) | `pom.xml` | **Fixed**: JaCoCo report + 2% ratchet floor |
+| LOG-02 | Coverage | Medium | No coverage measurement or gate (no JaCoCo) | `pom.xml` | **Fixed**: JaCoCo report + ratchet floor (now 4%) |
 | QUA-01 | Lint | Medium | No Checkstyle/PMD/Spotless; compiler `-Xlint:none` suppresses all warnings | `pom.xml` | **Fixed**: Checkstyle (report-only) + `-Xlint:all` |
 | QUA-02 | Bug patterns | Medium | 546 SpotBugs findings: 87 resource-leak, 99 generic catches, 61 dead methods, correctness issues | codebase-wide | **Fixed**: 0 findings at Medium threshold; SpotBugs gate is blocking |
 | ARC-01 | Architecture | High | `BaseDashboard.java` is a 16,040-line class doing direct JDBC from the UI layer | `javafx/BaseDashboard.java` | Fixed: all `java.sql.*` purged from javafx layer into `DashboardDAO`/`DashboardDataService` and typed DAOs; `uiLayerDoesNotUseJdbc` ArchUnit rule enabled and green. Class also split into 13 per-feature `*Views` classes, `BaseDashboard` now ~2,900 lines |
@@ -672,7 +672,7 @@ The project is assessed against a **release quality gate** framework (shift-left
 
 **SQL injection exposure (SEC-03).** At baseline, ~15 sites built SQL by concatenation; callers passed `LocalDate` objects and ComboBox selections (not free text), so practical exploitability was low, but the pattern was unsafe. **Resolved**: all value sites now bind via `PreparedStatement` `?` parameters, and the one identifier site (`runDbTableOp`) validates against an operation/table-name whitelist.
 
-**Authentication design (SEC-07).** Login uses BCrypt (`$2a$` hashes) with `checkpw`. A fallback path compares plaintext directly, then lazily upgrades the stored hash. This is a deliberate migration path for legacy rows but should be removed once all rows are hashed.
+**Authentication (SEC-07, resolved).** Login uses BCrypt (`$2a$` hashes) with `checkpw` only. Legacy plaintext rows are rejected with an error log; rehash them with the `ResetPassword` utility before rolling this out on a DB that still has unhashed rows.
 
 **Test architecture (LOG-01).** 213 test executions: all pass standalone; 43 require a seeded MySQL instance and are cleanly skipped by `@RequiresDatabase` when no database is reachable.
 
@@ -686,6 +686,7 @@ The project is assessed against a **release quality gate** framework (shift-left
 | Remediation pass 3 | ARC-01, ARC-02 | All `java.sql.*` purged from the javafx layer: ~25 JDBC regions in `BaseDashboard` moved into `DashboardDAO` (exposed via `DashboardDataService`) and typed DAOs; `MySQLDatabaseConnection` split into connection lifecycle (93 lines) + `SchemaMigrator` (DDL) + `AttendanceDAO(Impl)` (queries); DAO row maps now return `java.time` types; `SystemMonitorService` extracted; `uiLayerDoesNotUseJdbc` ArchUnit rule enabled and green |
 | Remediation pass 4 | OPS-05 | First OWASP Dependency-Check scan ran with `NVD_API_KEY`; 6 vulnerable deps at CVSS >= 7 remediated: `sqlite-jdbc` 3.55.0.0 (runtime scope), `mysql-connector-j` 26.10.0, `protobuf-java` excluded (X DevAPI unused), `jasperreports` 6.21.5, `jackson` 2.23.1, `commons-beanutils` 1.11.0; 2 documented suppressions in `dependency-check-suppressions.xml`; OSS Index analyzer disabled (anonymous access now 401) |
 | Remediation pass 5 | ARC-01 residual | `BaseDashboard` god-class split complete: 16,040 -> ~2,900 lines (shell: navigation, shared helpers, delegates) plus 13 package-private `*Views` classes per feature area; private host members used by moved code promoted to package-private; SpotBugs fix (`BC_VACUOUS_INSTANCEOF`); unused imports pruned. No behavior change |
+| Remediation pass 6 | SEC-07, QUA-04, cleanup | Plaintext auth fallback removed (unhashed rows rejected; use `ResetPassword` to migrate). 84 new unit tests: `LeaveRequestValidator` (99% coverage) + employee model (~60-80%); line coverage 2.4% -> 4.1%, JaCoCo floor raised to 4%. `sqlite-jdbc` dependency deleted (unused). `ResetPassword` migrated to SLF4J. jasperreports 7.x evaluated and deferred (breaking JRXML schema change, no OSS legacy loader); CVE-2025-10492 suppression stands |
 
 ### How to Run the Gates
 

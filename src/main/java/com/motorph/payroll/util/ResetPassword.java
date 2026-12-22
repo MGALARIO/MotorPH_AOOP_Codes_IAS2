@@ -1,6 +1,8 @@
 package com.motorph.payroll.util;
 
 import org.mindrot.jbcrypt.BCrypt;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.sql.*;
 
 /**
@@ -16,9 +18,11 @@ import java.sql.*;
  *   PAYROLL_DB_PASSWORD (required)
  */
 public class ResetPassword {
+    private static final Logger log = LoggerFactory.getLogger(ResetPassword.class);
+
     public static void main(String[] args) {
         if (args.length < 2) {
-            System.err.println("Usage: ResetPassword <empId> <newPassword>");
+            log.error("Usage: ResetPassword <empId> <newPassword>");
             return;
         }
         String empId = args[0];
@@ -29,7 +33,7 @@ public class ResetPassword {
         String user = System.getenv().getOrDefault("PAYROLL_DB_USER", "root");
         String pass = System.getenv("PAYROLL_DB_PASSWORD");
         if (pass == null || pass.isEmpty()) {
-            System.err.println("Set the PAYROLL_DB_PASSWORD environment variable first.");
+            log.error("Set the PAYROLL_DB_PASSWORD environment variable first.");
             return;
         }
 
@@ -47,9 +51,9 @@ public class ResetPassword {
             ps.setString(5, hashed);
             ps.setString(6, "System");
             ps.executeUpdate();
-            System.out.println("Password reset successfully for emp_id " + empId);
+            log.info("Password reset successfully for emp_id {}", empId);
         } catch (Exception e) {
-            System.err.println("Password reset failed: " + e.getMessage());
+            log.error("Password reset failed: {}", e.getMessage());
         }
     }
 }

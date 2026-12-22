@@ -57,11 +57,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                         // BCrypt hash: use checkpw
                         authenticated = BCrypt.checkpw(password, storedPassword);
                     } else {
-                        // Legacy plaintext: compare directly, then lazy-upgrade
-                        authenticated = password.equals(storedPassword);
-                        if (authenticated) {
-                            upgradePasswordHash(username, password);
-                        }
+                        // Unhashed credential row: deny. Rehash via the ResetPassword utility.
+                        log.error("Rejecting login for {}: user_credentials row is not BCrypt-hashed", username);
                     }
                 } else {
                     // No credential row exists — deny access until IT provisions the account.
@@ -94,15 +91,6 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         return value != null && (value.startsWith("$2a$") || value.startsWith("$2b$") || value.startsWith("$2y$"));
     }
 
-    /** Upgrades a legacy plaintext password row to a BCrypt hash in-place. */
-    private void upgradePasswordHash(String empId, String plainPassword) {
-        try {
-            userCredentialDAO.updatePassword(empId, BCrypt.hashpw(plainPassword, BCrypt.gensalt(12)));
-        } catch (Exception e) {
-            log.error("Warning: could not upgrade password hash for " + empId + ": " + e.getMessage());
-        }
-    }
-
     /**
      * Returns true if the password meets complexity requirements:
      * min 8 chars, at least one uppercase, lowercase, digit, and special character.
@@ -124,7 +112,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         try {
             return userCredentialDAO.findCredentials(empId);
         } catch (Exception e) {
-            // Table may not exist yet; silently fall back to universal password
+            // Table may not exist yet; treat as no credential row
         }
         return null;
     }

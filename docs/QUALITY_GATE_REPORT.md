@@ -65,7 +65,7 @@ First full NVD scan (2026-12-22) flagged 6 dependencies at CVSS >= 7.0 and faile
 
 Documented suppressions live in `dependency-check-suppressions.xml` at repo root:
 
-- **CVE-2025-10492** (`jasperreports` 6.x, deserialization of externally supplied data): not reachable. `ReportService` only calls `JasperCompileManager.compileReport()` on `.jrxml` templates bundled in our own resources; no `JRLoader.loadObject` of user data. Only upstream fix is the 7.x major; revisit if user-supplied report files are ever supported.
+- **CVE-2025-10492** (`jasperreports` 6.x, deserialization of externally supplied data): not reachable. `ReportService` only calls `JasperCompileManager.compileReport()` on `.jrxml` templates bundled in our own resources; no `JRLoader.loadObject` of user data. Only upstream fix is the 7.x major; 7.x was evaluated and rejected for now: it replaced the JRXML loader with a Jackson-based deserializer over a new schema (bands take `<element>` children, `variableExpression` renamed, namespaces dropped) with no OSS legacy loader, so all `.jrxml` templates would need regeneration. Revisit if user-supplied report files are ever supported or templates are regenerated with Jaspersoft Studio 7.
 - **CVE-2026-0994** (`protobuf-java`): false positive for the Java jar. The vulnerable function is `json_format.ParseDict()` in the Python runtime; NVD maps the shared protobuf CPE broadly. Kept as a safety net in case the jar re-enters transitively.
 
 The Sonatype OSS Index analyzer is disabled (`ossindexAnalyzerEnabled=false`) because it now rejects anonymous requests with 401; NVD remains the primary feed. `failBuildOnCVSS=7` stays enforced.
@@ -80,7 +80,7 @@ Implemented:
 
 - New annotation `@RequiresDatabase` (`src/test/java/com/motorph/payroll/testutil/`): a composed JUnit 5 annotation (`@Tag("integration")` + `ExecutionCondition`) that probes MySQL once per JVM and cleanly **skips** DB-dependent tests when no database is reachable.
 - Applied to: `AuthenticationServiceTest` (4 methods), `EmployeeServiceTest` (class), `DashboardDataServiceTest` (class), `PayslipServiceTest` (6 methods), `LeaveManagementServiceTest` (5 methods), `PayrollServiceTest` (5 methods). Pure-logic tests were left untagged so they always run.
-- JaCoCo `prepare-agent` + `report` wired into the default build (report at `target/site/jacoco/index.html`); a `check` rule enforces a ratchet floor of 2% line coverage (current baseline) to prevent regression. Raise the floor as coverage grows.
+- JaCoCo `prepare-agent` + `report` wired into the default build (report at `target/site/jacoco/index.html`); a `check` rule enforces a ratchet floor of 4% line coverage (current baseline ~4.1%) to prevent regression. Raise the floor as coverage grows.
 
 Verified result:
 
@@ -162,7 +162,7 @@ Every finding was fixed by hand or by purpose-written migration scripts. No auto
 | SEC-02 | Manual audit of SQL dumps | Scripted replace of `Password@123` literals with BCrypt hash |
 | SEC-03 | SpotBugs + FindSecBugs (`SQL_*` detectors) + manual query audit | Manual parameterization; identifier site whitelist-validated |
 | SEC-04/05/06 | `mvn dependency:tree` + manual CVE review; later confirmed by OWASP Dependency-Check | Manual version bumps in `pom.xml` |
-| SEC-07 | Manual auth-code review | Accepted risk, no change |
+| SEC-07 | Manual auth-code review | Removed: plaintext fallback deleted |
 | SEC-08 | Manual review | Manual edit (`Platform.exit()`) |
 | SEC-09 / LOG-03 | Checkstyle `System.out/err` rule + manual count | Scripted migration of ~230 sites to SLF4J across 11 files |
 | LOG-01 | Manual test-run failures without DB | Manual `@RequiresDatabase` gating + skip logic |
@@ -180,9 +180,9 @@ Every finding was fixed by hand or by purpose-written migration scripts. No auto
 | SEC-02 | Plaintext demo passwords in SQL dumps | Medium | **FIXED**: demo rows now store a BCrypt hash of `Password@123`; `DEFAULT 'password123'` columns updated. Rotate before production use |
 | ARC-01 | `BaseDashboard.java` = 16,040 lines, direct JDBC from UI | High | **CLOSED**: every `java.sql.*` call moved to `DashboardDAO`/typed DAOs; `uiLayerDoesNotUseJdbc` enabled and green. Size debt also closed: view building split into 13 per-feature `*Views` classes, `BaseDashboard` down to ~2,900 lines |
 | ARC-02 | `MySQLDatabaseConnection` mixes pooling, DDL migration, queries | Medium | **CLOSED**: 1,690 -> 93 lines (connection lifecycle only); DDL moved to `SchemaMigrator`, queries to `AttendanceDAO(Impl)`, `PayslipDAOImpl`, `PayrollDAOImpl`, `EmployeeDAOImpl.getFullProfileMap` |
-| SEC-07 | Plaintext password fallback path in `authenticate` | Low | OPEN (accepted): lazily upgrades legacy rows to BCrypt; remove once every credential row is hashed |
+| SEC-07 | Plaintext password fallback path in `authenticate` | Low | **FIXED**: unhashed credential rows are rejected outright (rehash via `ResetPassword`); plaintext compare + lazy-upgrade path deleted |
 | LOG-03 | ~230 `System.out/err` prints | Medium | **CLOSED**: migrated to SLF4J loggers |
-| QUA-04 | Test coverage ~2.3% line (UI layer untested) | Medium | OPEN: JaCoCo ratchet floor in place; raise as tests are added |
+| QUA-04 | Test coverage ~2.3% line (UI layer untested) | Medium | IMPROVED: coverage now ~4.1% (LeaveRequestValidator 99%, employee model ~60-80%); floor raised 2% -> 4%; UI layer still untested |
 | OPS-05 | OWASP Dependency-Check | Low | Fixed: `NVD_API_KEY` secret configured, first scan run, all CVSS >= 7 findings remediated or documented-suppressed |
 
 ### ARC-01 remediation detail (completed)
