@@ -1176,7 +1176,7 @@ class EmployeeSelfServiceViews {
                     ca.showAndWait().ifPresent(resp2 -> {
                         if (resp2 == ButtonType.OK) {
                             try {
-                                com.motorph.payroll.model.ApprovalResult result =
+                                com.motorph.payroll.model.leave.ApprovalResult result =
                                     LeaveManagementService.getInstance().cancelLeave(
                                         Long.parseLong(row[0]), d.currentUser.getFullName());
                                 if (result.isSuccess()) {
@@ -1362,7 +1362,7 @@ class EmployeeSelfServiceViews {
                 if (response == ButtonType.OK) {
                     LeaveType leaveTypeEnum =
                         LeaveType.fromDisplayName(leaveType);
-                    com.motorph.payroll.model.LeaveRequestResult result =
+                    com.motorph.payroll.model.leave.LeaveRequestResult result =
                         com.motorph.payroll.service.LeaveManagementService.getInstance().applyForLeave(
                             d.currentUser.getUsername(), d.currentUser.getFullName(),
                             leaveTypeEnum, startDate, endDate,
@@ -2052,7 +2052,7 @@ class EmployeeSelfServiceViews {
                 try {
                     // Route cancellation through the service layer so both leave_balance tables
                     // and the audit log are updated consistently.
-                    com.motorph.payroll.model.ApprovalResult result =
+                    com.motorph.payroll.model.leave.ApprovalResult result =
                         LeaveManagementService.getInstance().cancelLeave(
                             Long.parseLong(requestId), d.currentUser.getFullName());
 
@@ -2497,7 +2497,7 @@ class EmployeeSelfServiceViews {
                     if (response == ButtonType.OK) {
                         LeaveType leaveTypeEnum =
                             LeaveType.fromDisplayName(leaveType);
-                        com.motorph.payroll.model.LeaveRequestResult result =
+                        com.motorph.payroll.model.leave.LeaveRequestResult result =
                             com.motorph.payroll.service.LeaveManagementService.getInstance().applyForLeave(
                                 d.currentUser.getUsername(), d.currentUser.getFullName(),
                                 leaveTypeEnum, startDate, endDate,

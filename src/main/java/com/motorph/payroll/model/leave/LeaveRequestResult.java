@@ -1,6 +1,5 @@
-package com.motorph.payroll.model;
+package com.motorph.payroll.model.leave;
 
-import com.motorph.payroll.model.leave.LeaveRequest;
 
 /**
  * Result object for leave request submission operations

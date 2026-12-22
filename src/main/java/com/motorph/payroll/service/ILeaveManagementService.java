@@ -1,7 +1,7 @@
 package com.motorph.payroll.service;
 
-import com.motorph.payroll.model.ApprovalResult;
-import com.motorph.payroll.model.LeaveRequestResult;
+import com.motorph.payroll.model.leave.ApprovalResult;
+import com.motorph.payroll.model.leave.LeaveRequestResult;
 import com.motorph.payroll.model.leave.LeaveRequest;
 import com.motorph.payroll.model.leave.LeaveType;
 
