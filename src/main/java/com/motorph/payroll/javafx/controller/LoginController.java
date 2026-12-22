@@ -168,13 +168,13 @@ public class LoginController {
     
     @FXML
     public void handleClose() {
-        System.exit(0);
+        javafx.application.Platform.exit();
     }
 
 
     @FXML
     public void close() {
-        System.exit(0);
+        javafx.application.Platform.exit();
     }
 
 

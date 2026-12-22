@@ -2,6 +2,7 @@ package com.motorph.payroll.service;
 
 import com.motorph.payroll.model.auth.Role;
 import com.motorph.payroll.service.impl.AuthenticationServiceImpl;
+import com.motorph.payroll.testutil.RequiresDatabase;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -118,6 +119,7 @@ public class AuthenticationServiceTest {
     // Authentication
 
     @Test
+    @RequiresDatabase
     public void testAuthenticate_ValidCredentials_ReturnsUser() {
         var user = AuthenticationServiceImpl.getInstance().authenticate("10001", "password123");
         assertNotNull(user);
@@ -125,12 +127,14 @@ public class AuthenticationServiceTest {
     }
 
     @Test
+    @RequiresDatabase
     public void testAuthenticate_InvalidPassword_ReturnsNull() {
         var user = AuthenticationServiceImpl.getInstance().authenticate("10001", "wrongpassword");
         assertNull(user);
     }
 
     @Test
+    @RequiresDatabase
     public void testAuthenticate_NonexistentUser_ReturnsNull() {
         var user = AuthenticationServiceImpl.getInstance().authenticate("99999", "password123");
         assertNull(user);
@@ -139,6 +143,7 @@ public class AuthenticationServiceTest {
     // Role assigned on login (requires database)
 
     @Test
+    @RequiresDatabase
     public void testRoleAssignmentOnLogin_CEO_ReturnsAdminRole() {
         var user = AuthenticationServiceImpl.getInstance().authenticate("10001", "password123");
         assertNotNull(user);

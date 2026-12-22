@@ -26,7 +26,11 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     public static AuthenticationServiceImpl getInstance() {
         if (instance == null) {
-            instance = new AuthenticationServiceImpl();
+            synchronized (AuthenticationServiceImpl.class) {
+                if (instance == null) {
+                    instance = new AuthenticationServiceImpl();
+                }
+            }
         }
         return instance;
     }

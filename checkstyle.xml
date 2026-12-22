@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+    MotorPH Payroll checkstyle rules.
+    Intentionally small: catches the highest-signal problems without
+    drowning the build in style noise. Grow this file over time.
+-->
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="warning"/>
+
+    <module name="TreeWalker">
+        <!-- Empty catch blocks hide real errors -->
+        <module name="EmptyCatchBlock"/>
+        <!-- Unused imports are dead weight -->
+        <module name="UnusedImports"/>
+        <!-- catch/finally/try blocks must not be empty -->
+        <module name="EmptyBlock">
+            <property name="option" value="text"/>
+        </module>
+        <!-- No System.out / System.err prints; use a logger -->
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="System\.(out|err)\.print"/>
+            <property name="message" value="Use a logger instead of System.out/err"/>
+        </module>
+        <!-- String equality must use equals() -->
+        <module name="StringLiteralEquality"/>
+        <!-- switch statements need a default branch -->
+        <module name="MissingSwitchDefault"/>
+        <!-- equals() on unrelated types is always a bug -->
+        <module name="EqualsHashCode"/>
+    </module>
+</module>

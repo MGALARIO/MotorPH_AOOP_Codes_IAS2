@@ -9780,9 +9780,13 @@ for (int i = 0; i < cols.length; i++) {
             statusLbl.setText("Running " + op + " on `" + tableName + "`..."));
         new Thread(() -> {
             String result = "OK";
+            boolean validOp = "ANALYZE".equals(op) || "OPTIMIZE".equals(op) ||
+                              "CHECK".equals(op) || "REPAIR".equals(op);
+            boolean validTable = tableName != null &&
+                                 tableName.matches("[a-zA-Z_][a-zA-Z0-9_]*");
             try (java.sql.Connection c =
                     MySQLDatabaseConnection.getInstance().getNewConnection()) {
-                if (c != null) {
+                if (c != null && validOp && validTable) {
                     java.sql.ResultSet rs = c.createStatement()
                         .executeQuery(op + " TABLE `" + tableName + "`");
                     if (rs.next()) {
@@ -12676,15 +12680,18 @@ for (int i = 0; i < cols.length; i++) {
             try (java.sql.Connection c =
                     MySQLDatabaseConnection.getInstance().getNewConnection()) {
                 if (c != null) {
-                    String statusWhere = "All".equals(hrStatusFilter.getValue()) ? "" :
-                        " AND er.status='" + hrStatusFilter.getValue() + "'";
-                    java.sql.ResultSet rs = c.createStatement().executeQuery(
+                    boolean filterStatus = !"All".equals(hrStatusFilter.getValue());
+                    String statusWhere = filterStatus ? " AND er.status=?" : "";
+                    java.sql.PreparedStatement hrPs = c.prepareStatement(
                         "SELECT er_id, er_type, subject, " +
                         "COALESCE(severity,'—'), status, " +
                         "DATE_FORMAT(logged_date,'%Y-%m-%d'), " +
                         "COALESCE(action_taken,'—') " +
-                        "FROM employee_relations WHERE emp_id='" + empId + "'" +
+                        "FROM employee_relations WHERE emp_id=?" +
                         statusWhere + " ORDER BY logged_date DESC, er_id DESC");
+                    hrPs.setString(1, empId);
+                    if (filterStatus) hrPs.setString(2, hrStatusFilter.getValue());
+                    java.sql.ResultSet rs = hrPs.executeQuery();
                     while (rs.next()) rows.add(new String[]{
                         String.valueOf(rs.getInt(1)), rs.getString(2),
                         rs.getString(3), rs.getString(4), rs.getString(5),
@@ -15962,9 +15969,11 @@ private String formatSupervisor(String firstName, String lastName) {
             String sql = "SELECT request_id, employee_name, emp_id, department, system_name, access_level, reason, " +
                          "requested_by, requested_at, status, reviewed_by, review_remarks " +
                          "FROM it_access_request";
-            if (!"All".equals(statusFilter)) sql += " WHERE status='" + statusFilter + "'";
+            if (!"All".equals(statusFilter)) sql += " WHERE status=?";
             sql += " ORDER BY requested_at DESC";
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(sql);
+            java.sql.PreparedStatement ps = conn.prepareStatement(sql);
+            if (!"All".equals(statusFilter)) ps.setString(1, statusFilter);
+            java.sql.ResultSet rs = ps.executeQuery();
             while (rs.next()) {
                 list.add(new String[]{
                     String.valueOf(rs.getInt("request_id")),

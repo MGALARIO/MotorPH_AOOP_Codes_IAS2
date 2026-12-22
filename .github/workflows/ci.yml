@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Gate 11+26: clean build + unit tests.
+      # DB-dependent tests self-skip via @RequiresDatabase.
+      - name: Build and test
+        run: mvn -B clean verify
+
+      # Gate 35: archive evidence artifacts
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-and-jacoco
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+          if-no-files-found: ignore
+
+  quality-gates:
+    runs-on: windows-latest
+    # Report-only until the SpotBugs/Checkstyle findings are remediated.
+    # Remove continue-on-error to make this a blocking gate.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Gates 19+21+2: lint, bug patterns, SAST, SBOM
+      - name: Quality gates (SpotBugs+FindSecBugs, Checkstyle, CycloneDX)
+        run: mvn -B verify -Pquality -DskipTests
+
+      # Gate 3: SCA. Needs an NVD API key stored as a repo secret.
+      - name: OWASP Dependency-Check
+        if: ${{ env.NVD_API_KEY != '' }}
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: mvn -B verify -Pquality -DskipTests -Dowasp.dc.skip=false
+
+      - name: Upload gate reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-reports
+          path: |
+            target/spotbugsXml.xml
+            target/checkstyle-result.xml
+            target/dependency-check-report.html
+            target/bom.json
+          if-no-files-found: ignore

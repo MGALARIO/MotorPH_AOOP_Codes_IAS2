@@ -1,6 +1,7 @@
 package com.motorph.payroll.service;
 
 import com.motorph.payroll.service.impl.EmployeeServiceImpl;
+import com.motorph.payroll.testutil.RequiresDatabase;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -8,6 +9,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+@RequiresDatabase
 public class EmployeeServiceTest {
 
     @Test

@@ -15,26 +15,31 @@ public class LeaveManagementServiceTest {
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetEmployeeLeaveHistory_ReturnsList() {
         assertNotNull(LeaveManagementService.getInstance().getEmployeeLeaveHistory("10001"));
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetEmployeeLeaveHistoryByYear_ReturnsList() {
         assertNotNull(LeaveManagementService.getInstance().getEmployeeLeaveHistory("10001", 2025));
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetPendingApprovals_ReturnsList() {
         assertNotNull(LeaveManagementService.getInstance().getPendingApprovals());
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetPendingLeaveCount_ReturnsNonNegative() {
         assertTrue(LeaveManagementService.getInstance().getPendingLeaveCount() >= 0);
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetEmployeesOnLeaveToday_ReturnsNonNegative() {
         assertTrue(LeaveManagementService.getInstance().getEmployeesOnLeaveToday() >= 0);
     }

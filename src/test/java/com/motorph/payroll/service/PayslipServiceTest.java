@@ -9,6 +9,7 @@ import java.time.LocalDate;
 public class PayslipServiceTest {
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGeneratePayslips_ReturnsResult() {
         PayslipServiceImpl service = new PayslipServiceImpl();
         LocalDate startDate = LocalDate.of(2025, 1, 1);
@@ -17,6 +18,7 @@ public class PayslipServiceTest {
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetPayslipData_ReturnsList() {
         PayslipServiceImpl service = new PayslipServiceImpl();
         LocalDate startDate = LocalDate.of(2025, 1, 1);
@@ -44,21 +46,25 @@ public class PayslipServiceTest {
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testEmployeeExists_KnownEmployee_ReturnsTrue() {
         assertTrue(new PayslipServiceImpl().employeeExists("10001"));
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetAvailablePayslipMonths_ReturnsMonths() {
         assertNotNull(new PayslipServiceImpl().getAvailablePayslipMonths("10001", 2025));
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetEmployeePayslips_ReturnsList() {
         assertNotNull(new PayslipServiceImpl().getEmployeePayslips("10001"));
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetIndividualPayslipData_ReturnsMap() {
         LocalDate startDate = LocalDate.of(2025, 1, 1);
         LocalDate endDate = LocalDate.of(2025, 1, 31);

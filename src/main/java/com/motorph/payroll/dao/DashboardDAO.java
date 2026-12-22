@@ -990,8 +990,10 @@ public final class DashboardDAO {
             compPs.setDouble(3, dblOr(d,"riceSubsidy")); compPs.setDouble(4, dblOr(d,"phoneAllowance"));
             compPs.setDouble(5, dblOr(d,"clothingAllowance")); compPs.executeUpdate(); compPs.close();
 
-            java.sql.ResultSet addrRs = conn.prepareStatement(
-                "SELECT add_id FROM employee_address WHERE emp_id=" + empIdInt).executeQuery();
+            java.sql.PreparedStatement addrPs = conn.prepareStatement(
+                "SELECT add_id FROM employee_address WHERE emp_id=?");
+            addrPs.setInt(1, empIdInt);
+            java.sql.ResultSet addrRs = addrPs.executeQuery();
             if (addrRs.next()) {
                 int addrId = addrRs.getInt(1); addrRs.close();
                 java.sql.PreparedStatement updAddr = conn.prepareStatement(
@@ -1023,8 +1025,10 @@ public final class DashboardDAO {
                 insAddr.close();
             }
 
-            java.sql.ResultSet govRs = conn.prepareStatement(
-                "SELECT emp_id FROM government_id WHERE emp_id=" + empIdInt).executeQuery();
+            java.sql.PreparedStatement govPs = conn.prepareStatement(
+                "SELECT emp_id FROM government_id WHERE emp_id=?");
+            govPs.setInt(1, empIdInt);
+            java.sql.ResultSet govRs = govPs.executeQuery();
             if (govRs.next()) {
                 govRs.close();
                 java.sql.PreparedStatement gPs = conn.prepareStatement(
@@ -1410,14 +1414,19 @@ public final class DashboardDAO {
                 "LEFT JOIN employee e ON p.emp_id=e.emp_id " +
                 "LEFT JOIN department d ON e.department_id=d.department_id " +
                 "WHERE 1=1");
-            if (start != null) sql.append(" AND p.period_start_date>='").append(start).append("'");
-            if (end   != null) sql.append(" AND p.period_end_date<='").append(end).append("'");
-            if ("By Department".equals(scope) && dept != null)
-                sql.append(" AND d.department_name='").append(dept.replace("'","''")).append("'");
-            if ("By Employee".equals(scope) && empId != null && !empId.isEmpty())
-                sql.append(" AND p.emp_id='").append(empId.replace("'","''")).append("'");
+            java.util.List<Object> params = new java.util.ArrayList<>();
+            if (start != null) { sql.append(" AND p.period_start_date>=?"); params.add(java.sql.Date.valueOf(start)); }
+            if (end   != null) { sql.append(" AND p.period_end_date<=?");   params.add(java.sql.Date.valueOf(end)); }
+            if ("By Department".equals(scope) && dept != null) {
+                sql.append(" AND d.department_name=?"); params.add(dept);
+            }
+            if ("By Employee".equals(scope) && empId != null && !empId.isEmpty()) {
+                sql.append(" AND p.emp_id=?"); params.add(empId);
+            }
             sql.append(" ORDER BY p.period_start_date DESC, employee_name");
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(sql.toString());
+            java.sql.PreparedStatement ps = conn.prepareStatement(sql.toString());
+            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
+            java.sql.ResultSet rs = ps.executeQuery();
             while (rs.next()) {
                 rows.add(new String[]{
                     rs.getString("payslip_no"), rs.getString("emp_id"),

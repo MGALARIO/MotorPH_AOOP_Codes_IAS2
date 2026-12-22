@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.time.LocalDate;
 import java.util.List;
 
+@com.motorph.payroll.testutil.RequiresDatabase
 public class DashboardDataServiceTest {
 
     @Test

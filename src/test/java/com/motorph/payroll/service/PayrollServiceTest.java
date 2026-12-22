@@ -110,6 +110,7 @@ public class PayrollServiceTest {
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetPayrollSummary_ReturnsReport() {
         PayrollServiceImpl service = new PayrollServiceImpl();
         LocalDate startDate = LocalDate.of(2025, 1, 1);
@@ -118,11 +119,13 @@ public class PayrollServiceTest {
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGenerateMonthlySummaryReport_ReturnsReport() {
         assertNotNull(new PayrollServiceImpl().generateMonthlySummaryReport(YearMonth.of(2025, 1)));
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetEmployeeDataForPayroll_ReturnsList() {
         PayrollServiceImpl service = new PayrollServiceImpl();
         LocalDate startDate = LocalDate.of(2025, 1, 1);
@@ -131,6 +134,7 @@ public class PayrollServiceTest {
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetPayrollTransactions_ReturnsList() {
         PayrollServiceImpl service = new PayrollServiceImpl();
         LocalDate startDate = LocalDate.of(2025, 1, 1);
@@ -139,6 +143,7 @@ public class PayrollServiceTest {
     }
 
     @Test
+    @com.motorph.payroll.testutil.RequiresDatabase
     public void testGetActualWorkMetrics_ReturnsValidValues() {
         PayrollServiceImpl service = new PayrollServiceImpl();
         LocalDate startDate = LocalDate.of(2025, 1, 1);
