@@ -2,7 +2,6 @@ package com.motorph.payroll.javafx;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -18,10 +17,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
-import java.util.List;
-import java.time.LocalDate;
 import com.motorph.payroll.service.DashboardDataService;
 import javafx.scene.control.TableCell;
 import javafx.application.Platform;

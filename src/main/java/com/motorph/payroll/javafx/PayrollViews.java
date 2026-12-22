@@ -2,7 +2,6 @@ package com.motorph.payroll.javafx;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -13,34 +12,27 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TableColumn;
-import javafx.scene.control.TextArea;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import javafx.stage.Modality;
-import javafx.stage.Stage;
-import javafx.stage.FileChooser;
-import java.io.File;
-import java.util.List;
-import java.util.ArrayList;
-import java.util.Map;
-import java.util.HashMap;
 import java.time.LocalDate;
 import com.motorph.payroll.service.DashboardDataService;
 import javafx.scene.control.TableCell;
 import javafx.application.Platform;
 import com.motorph.payroll.javafx.BaseDashboard.PayrollAdjustmentRecord;
+import com.motorph.payroll.javafx.BaseDashboard.PayrollResultData;
 
 /**
  * Views extracted from {@link BaseDashboard}. Same package gives
  * access to the host's protected shell helpers via {@link #d}.
  */
 class PayrollViews {
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PayrollViews.class);
 
     private final BaseDashboard d;
 
@@ -267,7 +259,7 @@ class PayrollViews {
             
             try {
                 java.util.List<java.util.Map<String, Object>> employeeData =
-                    payrollDAO.getEmployeeDataForPayroll(startDate, endDate);
+                    d.payrollDAO.getEmployeeDataForPayroll(startDate, endDate);
                 
                 double totalGross = 0.0;
                 double totalDeduct = 0.0;
@@ -483,29 +475,29 @@ class PayrollViews {
         table.setMinHeight(300);
 
         // Plain leaf columns (idx 0-4)
-        TableColumn<String[],String> cEmpNo = d.mkRptCol("Employee No",0,95);
-        TableColumn<String[],String> cName  = d.mkRptCol("Employee Full Name",1,195);
-        TableColumn<String[],String> cPos   = d.mkRptCol("Position",2,155);
-        TableColumn<String[],String> cDept  = d.mkRptCol("Department",3,130);
-        TableColumn<String[],String> cGross = d.mkRptCol("Gross Income",4,130);
+        TableColumn<String[],String> cEmpNo = mkRptCol("Employee No",0,95);
+        TableColumn<String[],String> cName  = mkRptCol("Employee Full Name",1,195);
+        TableColumn<String[],String> cPos   = mkRptCol("Position",2,155);
+        TableColumn<String[],String> cDept  = mkRptCol("Department",3,130);
+        TableColumn<String[],String> cGross = mkRptCol("Gross Income",4,130);
 
         // SOCIAL SECURITY SYSTEM group (idx 5,6)
         TableColumn<String[],String> gSSS = new TableColumn<>("SOCIAL SECURITY SYSTEM");
-        gSSS.getColumns().addAll(d.mkRptCol("Social Security No.",5,150), d.mkRptCol("Social Security Contribution",6,180));
+        gSSS.getColumns().addAll(mkRptCol("Social Security No.",5,150), mkRptCol("Social Security Contribution",6,180));
 
         // PHILHEALTH group (idx 7,8)
         TableColumn<String[],String> gPH = new TableColumn<>("PHILHEALTH");
-        gPH.getColumns().addAll(d.mkRptCol("Philhealth No.",7,145), d.mkRptCol("Philhealth Contribution",8,165));
+        gPH.getColumns().addAll(mkRptCol("Philhealth No.",7,145), mkRptCol("Philhealth Contribution",8,165));
 
         // PAG-IBIG group (idx 9,10)
         TableColumn<String[],String> gPI = new TableColumn<>("PAG-IBIG");
-        gPI.getColumns().addAll(d.mkRptCol("Pag-ibig No.",9,135), d.mkRptCol("Pag-Ibig Contribution",10,155));
+        gPI.getColumns().addAll(mkRptCol("Pag-ibig No.",9,135), mkRptCol("Pag-Ibig Contribution",10,155));
 
         // BIR group (idx 11,12)
         TableColumn<String[],String> gBIR = new TableColumn<>("BIR");
-        gBIR.getColumns().addAll(d.mkRptCol("TIN",11,140), d.mkRptCol("Withholding Tax",12,145));
+        gBIR.getColumns().addAll(mkRptCol("TIN",11,140), mkRptCol("Withholding Tax",12,145));
 
-        TableColumn<String[],String> cNet = d.mkRptCol("Net Pay",13,130);
+        TableColumn<String[],String> cNet = mkRptCol("Net Pay",13,130);
         table.getColumns().addAll(cEmpNo,cName,cPos,cDept,cGross,gSSS,gPH,gPI,gBIR,cNet);
 
         javafx.collections.ObservableList<String[]> tableData =
@@ -700,14 +692,14 @@ class PayrollViews {
         table.setStyle("-fx-font-size:11px; -fx-background-color: white; -fx-border-color: #dee2e6; -fx-border-radius: 5;");
         table.setMinHeight(300);
 
-        TableColumn<String[],String> cDate = d.mkRptCol("Date",5,80);
-        TableColumn<String[],String> cDay = d.mkRptCol("Day",6,70);
-        TableColumn<String[],String> cTimeIn = d.mkRptCol("Time In",7,70);
-        TableColumn<String[],String> cBreakOut = d.mkRptCol("Break Out",8,70);
-        TableColumn<String[],String> cBreakIn = d.mkRptCol("Break In",9,70);
-        TableColumn<String[],String> cTimeOut = d.mkRptCol("Time Out",10,70);
-        TableColumn<String[],String> cTotalHrs = d.mkRptCol("Total Hours",11,80);
-        TableColumn<String[],String> cRemarks = d.mkRptCol("Remarks",12,70);
+        TableColumn<String[],String> cDate = mkRptCol("Date",5,80);
+        TableColumn<String[],String> cDay = mkRptCol("Day",6,70);
+        TableColumn<String[],String> cTimeIn = mkRptCol("Time In",7,70);
+        TableColumn<String[],String> cBreakOut = mkRptCol("Break Out",8,70);
+        TableColumn<String[],String> cBreakIn = mkRptCol("Break In",9,70);
+        TableColumn<String[],String> cTimeOut = mkRptCol("Time Out",10,70);
+        TableColumn<String[],String> cTotalHrs = mkRptCol("Total Hours",11,80);
+        TableColumn<String[],String> cRemarks = mkRptCol("Remarks",12,70);
         table.getColumns().addAll(cDate,cDay,cTimeIn,cBreakOut,cBreakIn,cTimeOut,cTotalHrs,cRemarks);
 
         javafx.collections.ObservableList<String[]> tableData =

@@ -16,9 +16,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import java.util.List;
-import java.util.ArrayList;
-import com.motorph.payroll.service.DashboardDataService;
 import javafx.scene.control.TableCell;
 
 /**

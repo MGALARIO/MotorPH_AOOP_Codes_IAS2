@@ -178,7 +178,7 @@ Every finding was fixed by hand or by purpose-written migration scripts. No auto
 |---|---|---|---|
 | QUA-02 | SpotBugs non-security findings | Medium | **CLOSED**: 309 burned to 0 (see 1.5b); quality job is now a blocking gate |
 | SEC-02 | Plaintext demo passwords in SQL dumps | Medium | **FIXED**: demo rows now store a BCrypt hash of `Password@123`; `DEFAULT 'password123'` columns updated. Rotate before production use |
-| ARC-01 | `BaseDashboard.java` = 16,040 lines, direct JDBC from UI | High | **CLOSED (layering)**: every `java.sql.*` call moved to `DashboardDAO`/typed DAOs; `uiLayerDoesNotUseJdbc` enabled and green. Residual: the class is still ~16k lines of view-building code (size debt only, tracked below) |
+| ARC-01 | `BaseDashboard.java` = 16,040 lines, direct JDBC from UI | High | **CLOSED**: every `java.sql.*` call moved to `DashboardDAO`/typed DAOs; `uiLayerDoesNotUseJdbc` enabled and green. Size debt also closed: view building split into 13 per-feature `*Views` classes, `BaseDashboard` down to ~2,900 lines |
 | ARC-02 | `MySQLDatabaseConnection` mixes pooling, DDL migration, queries | Medium | **CLOSED**: 1,690 -> 93 lines (connection lifecycle only); DDL moved to `SchemaMigrator`, queries to `AttendanceDAO(Impl)`, `PayslipDAOImpl`, `PayrollDAOImpl`, `EmployeeDAOImpl.getFullProfileMap` |
 | SEC-07 | Plaintext password fallback path in `authenticate` | Low | OPEN (accepted): lazily upgrades legacy rows to BCrypt; remove once every credential row is hashed |
 | LOG-03 | ~230 `System.out/err` prints | Medium | **CLOSED**: migrated to SLF4J loggers |
@@ -194,7 +194,7 @@ Steps 2-4 of the original plan are done:
 - `Runtime.getRuntime()` reads moved to new `com.motorph.payroll.service.SystemMonitorService` (`getHeapUsageMb`, `getAvailableProcessors`).
 - `uiLayerDoesNotUseJdbc` is enabled and green; `daoLayerDoesNotDependOnUi` also green.
 
-Residual (accepted size debt): `BaseDashboard` is still one ~16k-line class building ~10 feature views programmatically. The boundary violation is closed; remaining work is splitting view-building code into per-feature view classes (pure refactor, no layering impact).
+Class size (also resolved): `BaseDashboard` was split into a shell class (~2,900 lines: navigation, shared helpers, delegates) plus 13 package-private view classes in the same package, one per feature area: `AdminViews`, `DirectoryViews`, `EmployeeFormViews`, `EmployeeSelfServiceViews`, `HREmployeeRelationsViews`, `HRModuleViews`, `HelpViews`, `HistoryViews`, `ITFeatureViews`, `ManagementViews`, `PayrollViews`, `ProfileViews`, `StakeholderViews`. Each holds a `BaseDashboard` back-reference for shared state; protected delegate methods keep the subclass API unchanged. No behavior change.
 
 ---
 

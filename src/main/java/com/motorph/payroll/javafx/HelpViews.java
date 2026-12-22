@@ -1,6 +1,5 @@
 package com.motorph.payroll.javafx;
 
-import com.motorph.payroll.model.auth.User;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -26,8 +25,6 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
-import java.util.List;
-import java.time.Duration;
 import com.motorph.payroll.service.DashboardDataService;
 import javafx.scene.control.TableCell;
 import javafx.application.Platform;

@@ -1,6 +1,5 @@
 package com.motorph.payroll.javafx;
 
-import com.motorph.payroll.model.auth.User;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -20,13 +19,10 @@ import javafx.scene.layout.Priority;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import java.util.List;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.Duration;
 import com.motorph.payroll.service.DashboardDataService;
-import javafx.scene.control.TableCell;
 import javafx.application.Platform;
 
 /**
