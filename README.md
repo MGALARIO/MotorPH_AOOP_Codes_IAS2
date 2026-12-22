@@ -654,8 +654,8 @@ The project is assessed against a **release quality gate** framework (shift-left
 | SEC-01 | Secrets | High | Hardcoded DB credentials `root`/`password123` and plaintext `Password@123` | `util/ResetPassword.java` | **Fixed**: creds now come from env vars |
 | SEC-02 | Secrets | Medium | SQL dumps ship plaintext demo passwords and `DEFAULT 'password123'` | `payrollsystem_db_aoop.sql`, `src/main/payrollsystem_db.sql` | **Fixed**: demo rows now store a BCrypt hash; rotate before real deployment |
 | SEC-03 | SAST (SQLi) | Medium | SQL built by string concatenation; manual quote escaping incomplete | `DashboardDAO.searchPayslips`, `BaseDashboard.loadAccessRequests`, others | **Fixed**: all value sites now use `?` bindings; identifier site whitelist-validated |
-| SEC-04 | SCA | High | `mysql-connector-j:8.0.33` affected by CVE-2023-22102 | `pom.xml` | **Fixed**: upgraded to 9.1.0 |
-| SEC-05 | SCA | High | Transitive `protobuf-java:3.21.9` affected by CVE-2024-7254 (DoS) | via mysql-connector-j | **Fixed**: resolved by connector upgrade |
+| SEC-04 | SCA | High | `mysql-connector-j:8.0.33` affected by CVE-2023-22102 | `pom.xml` | **Fixed**: now at 26.10.0 (later Dependency-Check scan also cleared CVE-2025-30706 and 4 newer CPU CVEs) |
+| SEC-05 | SCA | High | Transitive `protobuf-java:3.21.9` affected by CVE-2024-7254 (DoS) | via mysql-connector-j | **Fixed**: jar excluded entirely (X DevAPI protocol unused); cannot re-enter silently |
 | SEC-06 | SCA | Medium | `javafx-web:17.0.2` bundles outdated WebKit engine | `pom.xml` | **Fixed**: JavaFX 21.0.6 LTS |
 | SEC-07 | Auth logic | Low | Legacy plaintext password compare path kept for lazy upgrade to BCrypt | `AuthenticationServiceImpl.authenticate` | Accepted (migration path; remove once all rows hashed) |
 | SEC-08 | Error handling | Medium | `System.exit(0)` called inside FXML controller | `LoginController.handleClose/close` | **Fixed**: `Platform.exit()` |
@@ -666,6 +666,7 @@ The project is assessed against a **release quality gate** framework (shift-left
 | QUA-02 | Bug patterns | Medium | 546 SpotBugs findings: 87 resource-leak, 99 generic catches, 61 dead methods, correctness issues | codebase-wide | **Fixed**: 0 findings at Medium threshold; SpotBugs gate is blocking |
 | ARC-01 | Architecture | High | `BaseDashboard.java` is a 16,040-line class doing direct JDBC from the UI layer | `javafx/BaseDashboard.java` | Fixed: all `java.sql.*` purged from javafx layer into `DashboardDAO`/`DashboardDataService` and typed DAOs; `uiLayerDoesNotUseJdbc` ArchUnit rule enabled and green. Residual: class size only |
 | ARC-02 | Architecture | Medium | `MySQLDatabaseConnection` (1,690 lines) mixes connection mgmt, DDL migration, and queries | `database/MySQLDatabaseConnection.java` | Fixed: shrunk to 93 lines (connection lifecycle); DDL in `SchemaMigrator`, queries in `AttendanceDAO(Impl)` and the typed DAO impls |
+| OPS-05 | SCA | Low | OWASP Dependency-Check wired but skipped; dependencies never scanned for CVEs | `pom.xml`, CI | **Fixed**: `NVD_API_KEY` secret configured; first scan flagged 6 deps at CVSS >= 7, all upgraded/removed; 2 documented suppressions in `dependency-check-suppressions.xml`; gate is green and runs in CI |
 
 ### Key Detail
 
