@@ -146,11 +146,31 @@ The second remediation pass cleared every remaining non-security finding:
 | 11. Unit tests + coverage | FAIL: 10 failures + 4 errors without DB | PASS: 213 run, 0 failures; JaCoCo floor enforced |
 | 19. Lint | FAIL: nothing configured, `-Xlint:none` | PASS: Checkstyle 0 violations + `-Xlint:all` |
 | 21. Bug patterns | 546 findings (threshold Low) | PASS: 0 findings (threshold Medium, gate blocking) |
-| 22. Architecture | FAIL: UI does JDBC directly | Documented; ArchUnit rule added (disabled pending refactor) |
+| 22. Architecture | FAIL: UI does JDBC directly | PASS: 0 `java.sql.*` in javafx layer; `uiLayerDoesNotUseJdbc` enabled and green |
 | 23. Coverage aggregation | absent | PASS: SonarCloud project `MGALARIO_payroll-ci-cd-practice` wired (`-Psonar`, CI auto-runs when `SONAR_TOKEN` secret is set); first analysis uploaded |
 | 26. Clean build | FAIL: could not pass without DB | PASS: `mvn clean verify` green |
 | 30. Observability | slf4j-nop silenced everything | PASS: ~230 sites migrated to SLF4J + slf4j-simple stderr logging |
 | 37. Branch protection | N/A | workflow ready; enable in repo settings |
+
+### Detection tool vs remediation method
+
+Every finding was fixed by hand or by purpose-written migration scripts. No auto-remediation tool was used; the scanners below only detect. Scripted fixes were one-off Python transforms written for the specific pattern, then deleted.
+
+| ID | Detected by | Fixed by |
+|---|---|---|
+| SEC-01 | Manual secrets review | Manual code edit (env vars) |
+| SEC-02 | Manual audit of SQL dumps | Scripted replace of `Password@123` literals with BCrypt hash |
+| SEC-03 | SpotBugs + FindSecBugs (`SQL_*` detectors) + manual query audit | Manual parameterization; identifier site whitelist-validated |
+| SEC-04/05/06 | `mvn dependency:tree` + manual CVE review; later confirmed by OWASP Dependency-Check | Manual version bumps in `pom.xml` |
+| SEC-07 | Manual auth-code review | Accepted risk, no change |
+| SEC-08 | Manual review | Manual edit (`Platform.exit()`) |
+| SEC-09 / LOG-03 | Checkstyle `System.out/err` rule + manual count | Scripted migration of ~230 sites to SLF4J across 11 files |
+| LOG-01 | Manual test-run failures without DB | Manual `@RequiresDatabase` gating + skip logic |
+| LOG-02 / QUA-01 | Manual build review | Manual `pom.xml`/plugin config (JaCoCo, Checkstyle, `-Xlint:all`) |
+| QUA-02 | SpotBugs + FindSecBugs (effort=Max) | Mixed: scripted try-with-resources transform (~90 sites), manual rewrites for reassigned statements, documented suppressions (`@SuppressFBWarnings`, `spotbugs-excludes.xml`) |
+| ARC-01 | ArchUnit rule (failing by design) + manual layer audit | Scripted JDBC-region extraction into `DashboardDAO`, manual rewiring and type conversion (`java.sql` -> `java.time`) |
+| ARC-02 | Manual class audit | Scripted method extraction to `SchemaMigrator`/`AttendanceDAO(Impl)` + manual rewiring |
+| OPS-05 | OWASP Dependency-Check (NVD feed) | Manual version bumps/exclusion + documented suppressions; OSS Index analyzer disabled (401 on anonymous access) |
 
 ### Remaining open findings (debt register)
 
