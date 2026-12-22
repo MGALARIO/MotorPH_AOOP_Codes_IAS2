@@ -6,6 +6,9 @@ import java.time.LocalDate;
  * Rank and File employee class with department-specific behavior
  * Represents non-managerial employees
  */
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = "CT_CONSTRUCTOR_THROW",
+    justification = "Constructor validation is intentional; finalizer-attack scenario does not apply.")
 public class RankAndFile extends Employee {
     private Department department;
     private EmployeeLevel role;
@@ -204,6 +207,8 @@ public class RankAndFile extends Employee {
                 break;
             case SALES:
                 capabilities.append("Can manage sales, ");
+                break;
+            default:
                 break;
         }
         

@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Optional;
 
 public class EmployeeDAOImpl implements EmployeeDAO {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(EmployeeDAOImpl.class);
+
     
     private final MySQLDatabaseConnection dbConnection;
     
@@ -427,15 +429,15 @@ public class EmployeeDAOImpl implements EmployeeDAO {
         if (statusStr != null && !statusStr.trim().isEmpty()) {
             try {
                 emp.updateStatus(normalizeStatus(statusStr.trim()));
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) { log.error("[EmployeeDAOImpl] " + ignored.getMessage()); }
         }
 
-        try { emp.updateGender(rs.getString("gender")); }           catch (Exception ignored) {}
-        try { emp.updatePhoneNumber(rs.getString("phone_number")); } catch (Exception ignored) {}
+        try { emp.updateGender(rs.getString("gender")); }           catch (Exception ignored) { log.error("[EmployeeDAOImpl] " + ignored.getMessage()); }
+        try { emp.updatePhoneNumber(rs.getString("phone_number")); } catch (Exception ignored) { log.error("[EmployeeDAOImpl] " + ignored.getMessage()); }
         try {
             java.sql.Date bd = rs.getDate("birthday");
             if (bd != null) emp.updateBirthday(bd.toLocalDate());
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { log.error("[EmployeeDAOImpl] " + ignored.getMessage()); }
 
         loadGovernmentIds(emp);
 
@@ -461,7 +463,7 @@ public class EmployeeDAOImpl implements EmployeeDAO {
                 ps.setString(5, emp.getTinNumber());
                 ps.executeUpdate();
             }
-        } catch (SQLException ignored) {}
+        } catch (SQLException ignored) { log.error("[EmployeeDAOImpl] " + ignored.getMessage()); }
     }
 
     private void loadGovernmentIds(Employee emp) {
@@ -478,7 +480,7 @@ public class EmployeeDAOImpl implements EmployeeDAO {
                     emp.updateTinNumber(rs.getString("tin_number"));
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { log.error("[EmployeeDAOImpl] " + ignored.getMessage()); }
     }
 
     @Override

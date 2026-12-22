@@ -118,6 +118,13 @@
             <version>0.4</version>
         </dependency>
 
+        <!-- SpotBugs annotations for @SuppressFBWarnings -->
+        <dependency>
+            <groupId>com.github.spotbugs</groupId>
+            <artifactId>spotbugs-annotations</artifactId>
+            <version>4.8.6</version>
+        </dependency>
+
         <!-- JasperReports (PDF export is included in core) -->
         <dependency>
             <groupId>net.sf.jasperreports</groupId>
@@ -253,6 +260,9 @@
                 <version>3.1.2</version>
                 <configuration>
                     <argLine>@{argLine} --add-opens javafx.graphics/com.sun.glass.utils=ALL-UNNAMED --add-opens javafx.graphics/com.sun.marlin=ALL-UNNAMED --enable-native-access=ALL-UNNAMED</argLine>
+                    <excludes>
+                        <exclude>**/AllTests.java</exclude>
+                    </excludes>
                 </configuration>
             </plugin>
         </plugins>
@@ -360,6 +370,7 @@
                             <effort>Max</effort>
                             <threshold>Medium</threshold>
                             <xmlOutput>true</xmlOutput>
+                            <excludeFilterFile>spotbugs-excludes.xml</excludeFilterFile>
                         </configuration>
                         <executions>
                             <execution>

@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 
 public class PayslipServiceImpl implements PayslipService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PayslipServiceImpl.class);
+
 
     private final PayslipDAO payslipDAO;
 
@@ -25,7 +27,7 @@ public class PayslipServiceImpl implements PayslipService {
     }
 
     public PayslipServiceImpl() {
-        this(new PayslipDAOImpl(new MySQLDatabaseConnection()));
+        this(new PayslipDAOImpl(MySQLDatabaseConnection.getInstance()));
     }
     
     @Override
@@ -41,7 +43,7 @@ public class PayslipServiceImpl implements PayslipService {
         try {
             return payslipDAO.getPayslipDataForGeneration(startDate, endDate);
         } catch (Exception ex) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
             return Collections.emptyList();
         }
     }
@@ -67,7 +69,7 @@ public class PayslipServiceImpl implements PayslipService {
         try {
             return payslipDAO.employeeExists(employeeId);
         } catch (Exception ex) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
             return false;
         }
     }
@@ -77,7 +79,7 @@ public class PayslipServiceImpl implements PayslipService {
         try {
             return payslipDAO.getAvailablePayslipMonths(employeeId, year);
         } catch (Exception ex) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
             return Collections.emptyList();
         }
     }
@@ -95,7 +97,7 @@ public class PayslipServiceImpl implements PayslipService {
                 totalDeductions, takeHomePay, generatedBy
             );
         } catch (Exception ex) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
             return false;
         }
     }
@@ -105,7 +107,7 @@ public class PayslipServiceImpl implements PayslipService {
         try {
             return payslipDAO.getIndividualPayslipDataAsMap(employeeId, startDate, endDate);
         } catch (Exception ex) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
             return null;
         }
     }
@@ -115,7 +117,7 @@ public class PayslipServiceImpl implements PayslipService {
         try {
             return payslipDAO.findByEmployeeId(employeeId);
         } catch (Exception ex) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
             return Collections.emptyList();
         }
     }
@@ -125,7 +127,7 @@ public class PayslipServiceImpl implements PayslipService {
         try {
             return payslipDAO.findByPayslipNumber(payslipNo, employeeId);
         } catch (Exception ex) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
             return null;
         }
     }
@@ -135,8 +137,8 @@ public class PayslipServiceImpl implements PayslipService {
         try {
             return payslipDAO.saveDispute(payslipNo, empId, reason, attachments);
         } catch (Exception ex) {
-            System.err.println("Error saving dispute: " + ex.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+            log.error("Error saving dispute: " + ex.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
             return false;
         }
     }

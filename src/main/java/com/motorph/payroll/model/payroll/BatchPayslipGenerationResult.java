@@ -51,6 +51,10 @@ public class BatchPayslipGenerationResult {
     public String getErrorMessage() { return errorMessage; }
     public void setErrorMessage(String error) { this.errorMessage = error; }
     
-    public List<Map<String, Object>> getPayslipData() { return payslipData; }
-    public void setPayslipData(List<Map<String, Object>> data) { this.payslipData = data; }
+    public List<Map<String, Object>> getPayslipData() {
+        return payslipData == null ? null : java.util.Collections.unmodifiableList(payslipData);
+    }
+    public void setPayslipData(List<Map<String, Object>> data) {
+        this.payslipData = data == null ? null : new java.util.ArrayList<>(data);
+    }
 }

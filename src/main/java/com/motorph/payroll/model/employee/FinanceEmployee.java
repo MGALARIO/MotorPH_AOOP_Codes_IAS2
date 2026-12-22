@@ -13,6 +13,9 @@ import java.time.LocalDate;
  *  - Overloading: two constructors (minimal and full)
  *  - Polymorphism: can be stored as Employee, RankAndFile, or FinanceEmployee reference
  */
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = "CT_CONSTRUCTOR_THROW",
+    justification = "Constructor validation is intentional; finalizer-attack scenario does not apply.")
 public class FinanceEmployee extends RankAndFile {
 
     private double  approvalLimit; // maximum expense amount this employee can approve

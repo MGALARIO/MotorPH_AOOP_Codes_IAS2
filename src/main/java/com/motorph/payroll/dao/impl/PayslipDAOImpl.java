@@ -84,7 +84,7 @@ public class PayslipDAOImpl implements PayslipDAO {
     @Override
     public boolean saveDispute(String payslipNo, String employeeId, String reason, List<String> attachments) throws Exception {
         try (java.sql.Connection conn = databaseConnection.getNewConnection()) {
-            conn.createStatement().executeUpdate(
+            try (java.sql.Statement _st1 = conn.createStatement()) { _st1.executeUpdate(
                 "CREATE TABLE IF NOT EXISTS payslip_dispute (" +
                 "  dispute_id INT AUTO_INCREMENT PRIMARY KEY," +
                 "  payslip_no VARCHAR(100) NOT NULL," +
@@ -93,19 +93,19 @@ public class PayslipDAOImpl implements PayslipDAO {
                 "  attachments VARCHAR(1000)," +
                 "  status ENUM('Pending','Under Review','Resolved','Rejected') NOT NULL DEFAULT 'Pending'," +
                 "  submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP" +
-                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
 
             String attachmentNames = attachments.isEmpty() ? null :
                 String.join(", ", attachments);
 
-            java.sql.PreparedStatement ps = conn.prepareStatement(
-                "INSERT INTO payslip_dispute (payslip_no, emp_id, reason, attachments) VALUES (?, ?, ?, ?)");
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO payslip_dispute (payslip_no, emp_id, reason, attachments) VALUES (?, ?, ?, ?)")) {
             ps.setString(1, payslipNo);
             ps.setString(2, employeeId);
             ps.setString(3, reason);
             ps.setString(4, attachmentNames);
             ps.executeUpdate();
             return true;
-        }
+        }}
     }
 }

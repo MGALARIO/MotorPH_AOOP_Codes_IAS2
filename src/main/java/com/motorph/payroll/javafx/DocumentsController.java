@@ -17,6 +17,9 @@ import java.util.ResourceBundle;
  * Controller for Employee Documents Management Module
  * Professional document handling with database integration
  */
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = "EI_EXPOSE_REP2",
+    justification = "Controller intentionally stores the injected session user.")
 public class DocumentsController implements Initializable {
     
     private User currentUser;
@@ -95,6 +98,7 @@ public class DocumentsController implements Initializable {
             case "salary":     salaryButton.setStyle(activeStyle);       break;
             case "tax":        taxButton.setStyle(activeStyle);          break;
             case "benefits":   benefitsButton.setStyle(activeStyle);     break;
+            default: break;
         }
     }
     

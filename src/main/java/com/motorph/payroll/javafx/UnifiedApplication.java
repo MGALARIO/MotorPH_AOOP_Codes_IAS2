@@ -12,7 +12,13 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = {"MS_EXPOSE_REP", "ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD",
+             "EI_EXPOSE_REP", "EI_EXPOSE_REP2"},
+    justification = "Application singleton and JavaFX Stage exposure are intentional framework patterns.")
 public class UnifiedApplication extends Application {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(UnifiedApplication.class);
+
     
     private static UnifiedApplication instance;
     private AuthenticationService authService;
@@ -31,7 +37,7 @@ public class UnifiedApplication extends Application {
     @Override
     public void start(Stage primaryStage) {
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
-            System.err.println("Unhandled exception in thread " + thread.getName() + ": " + throwable.getMessage());
+            log.error("Unhandled exception in thread " + thread.getName() + ": " + throwable.getMessage());
         });
 
         this.primaryStage = primaryStage;
@@ -49,7 +55,7 @@ public class UnifiedApplication extends Application {
             setupPrimaryStage();
             showLoginScene();
         } catch (Exception e) {
-            System.err.println("Failed to start application: " + e.getMessage());
+            log.error("Failed to start application: " + e.getMessage());
             showError("Failed to start application: " + e.getMessage());
         }
     }
@@ -66,6 +72,7 @@ public class UnifiedApplication extends Application {
                 )
             );
         } catch (Exception e) {
+            // Optional resource; app continues with defaults
         }
     }
     
@@ -95,7 +102,7 @@ public class UnifiedApplication extends Application {
             });
 
         } catch (Exception e) {
-            System.err.println("Failed to load login scene: " + e.getMessage());
+            log.error("Failed to load login scene: " + e.getMessage());
             showError("Failed to load login scene: " + e.getMessage());
         }
     }
@@ -116,7 +123,7 @@ public class UnifiedApplication extends Application {
             primaryStage.toFront();
 
         } catch (Exception e) {
-            System.err.println("Failed to load dashboard: " + e.getMessage());
+            log.error("Failed to load dashboard: " + e.getMessage());
             showError("Failed to load dashboard: " + e.getMessage());
             showLoginScene();
         }
@@ -128,6 +135,7 @@ public class UnifiedApplication extends Application {
                 getClass().getResource("/com/motorph/payroll/javafx/view/loginDesign.css").toExternalForm()
             );
         } catch (Exception e) {
+            // Optional resource; app continues with defaults
         }
     }
     

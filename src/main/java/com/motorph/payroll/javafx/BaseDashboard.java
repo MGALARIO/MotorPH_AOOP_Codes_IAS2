@@ -5,6 +5,7 @@ import com.motorph.payroll.model.auth.Role;
 import com.motorph.payroll.model.leave.LeaveRequest;
 import com.motorph.payroll.model.leave.LeaveType;
 import com.motorph.payroll.database.MySQLDatabaseConnection;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -32,7 +33,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.paint.Color;
@@ -84,6 +84,8 @@ import javafx.application.Platform;
  *  - Any role-exclusive sub-views not shared with other roles
  */
 public abstract class BaseDashboard {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BaseDashboard.class);
+
 
     protected final User currentUser;
     protected Stage stage;
@@ -111,22 +113,10 @@ public abstract class BaseDashboard {
     private TextField addEmployee_lastName;
     private ComboBox<String> addEmployee_gender;
     private ComboBox<String> addEmployee_civilStatus;
-    private DatePicker addEmployee_birthday;
-    private TextField addEmployee_department;
     private TextField addEmployee_position;
     private TextField addEmployee_salary;
     private ComboBox<String> addEmployee_taxStatus;
     private TextField addEmployee_phoneNum;
-    private TextField addEmployee_sss;
-    private TextField addEmployee_philhealth;
-    private TextField addEmployee_pagibig;
-    private TextField addEmployee_tin;
-    
-    private Button addEmployee_addBtn;
-    private Button addEmployee_updateBtn;
-    private Button addEmployee_deleteBtn;
-    private Button addEmployee_clearBtn;
-    private AnchorPane addEmployee_form;
     
     // Auto-refresh scheduler for dashboard statistics
     private ScheduledExecutorService dashboardScheduler;
@@ -135,6 +125,7 @@ public abstract class BaseDashboard {
     // PayslipView reference for auto-refresh
     private PayslipView employeePayslipView;
     
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
     public BaseDashboard(User user) {
         this.currentUser = user;
         this.lastRefreshDate = LocalDate.now();
@@ -195,7 +186,7 @@ public abstract class BaseDashboard {
         try {
             return (int) Long.parseLong(username);
         } catch (NumberFormatException ex) {
-            System.err.println("Could not parse employee ID from username: " + username);
+            log.error("Could not parse employee ID from username: " + username);
             return -1; // Invalid ID
         }
     }
@@ -212,7 +203,7 @@ public abstract class BaseDashboard {
             }
             
         } catch (Exception e) {
-            System.err.println("Error refreshing dashboard statistics: " + e.getMessage());
+            log.error("Error refreshing dashboard statistics: " + e.getMessage());
         }
     }
     
@@ -232,6 +223,7 @@ public abstract class BaseDashboard {
     }
 
     // Create main dashboard scene
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
     public Scene createDashboardScene(Stage stage) {
         this.stage = stage;
         // Main layout
@@ -265,11 +257,9 @@ public abstract class BaseDashboard {
         Scene scene = new Scene(mainLayout);
         try {
             scene.getStylesheets().add(
-                getClass().getResource("/css/professional-dashboard.css").toExternalForm()
+                BaseDashboard.class.getResource("/css/professional-dashboard.css").toExternalForm()
             );
-        } catch (Exception e) {
-            // CSS optional
-        }
+        } catch (Exception e) { log.error("[BaseDashboard] " + e.getMessage()); }
         
         return scene;
     }
@@ -867,7 +857,7 @@ public abstract class BaseDashboard {
             try {
                 historyTable.getItems().add(attendanceDbRowToDisplay(row));
             } catch (Exception rowEx) {
-                System.err.println("attendanceDbRowToDisplay error (row skipped): " + rowEx.getMessage());
+                log.error("attendanceDbRowToDisplay error (row skipped): " + rowEx.getMessage());
             }
         }
         if (historyTable.getItems().isEmpty()) {
@@ -1078,7 +1068,7 @@ public abstract class BaseDashboard {
                     alert.setTitle("Overbreak Warning");
                     alert.setHeaderText("Lunch Break Exceeded 1 Hour Limit");
                     alert.setContentText(String.format(
-                        "Lunch Duration: %02d:%02d\nAllowed: 1:00\nOverbreak: %02d:%02d\n\n" +
+                        "Lunch Duration: %02d:%02d%nAllowed: 1:00%nOverbreak: %02d:%02d%n%n" +
                         "The overbreak time will be deducted from your working hours.",
                         actualLunchMin / 60, actualLunchMin % 60, overH, overM));
                     alert.showAndWait();
@@ -1181,7 +1171,7 @@ public abstract class BaseDashboard {
             msg.append("Clocked out at ").append(timeStr).append("\n\n");
             msg.append("Net Working Hours: ").append(String.format("%02d:%02d", netH, netM)).append("\n");
             msg.append("Status: ").append(status).append("\n");
-            if (otHours > 0.001) msg.append(String.format("Overtime: %.2f hrs\n", otHours));
+            if (otHours > 0.001) msg.append(String.format("Overtime: %.2f hrs%n", otHours));
             if (ob.toMinutes() > 0)
                 msg.append(String.format("Overbreak Deducted: %02d:%02d:%02d",
                     ob.toHours(), ob.toMinutesPart(), ob.toSecondsPart()));
@@ -1200,7 +1190,7 @@ public abstract class BaseDashboard {
             try {
                 LocalDate noteDate = LocalDate.parse(sel[9]);
                 showAttendanceNoteDialog(empId, noteDate, rowStatus, sel[0]);
-            } catch (Exception ex) { }
+            } catch (Exception ex) { log.error("[BaseDashboard] " + ex.getMessage()); }
         });
 
         layout.getChildren().addAll(
@@ -1626,7 +1616,7 @@ public abstract class BaseDashboard {
 
     private Node createEmbeddedProfile() {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/motorph/payroll/javafx/view/EmployeeProfile.fxml"));
+            FXMLLoader loader = new FXMLLoader(BaseDashboard.class.getResource("/com/motorph/payroll/javafx/view/EmployeeProfile.fxml"));
             Parent root = loader.load();
             EmployeeProfileController controller = loader.getController();
             controller.setCurrentUser(currentUser);
@@ -1638,6 +1628,7 @@ public abstract class BaseDashboard {
         }
     }
 
+    @SuppressFBWarnings("BC_VACUOUS_INSTANCEOF")
     private Node createEmbeddedPayslip() {
         try {
             employeePayslipView = new PayslipView();
@@ -1816,7 +1807,7 @@ public abstract class BaseDashboard {
                 tbl.setPlaceholder(new Label("No leave requests found. Click '+ Apply for Leave' to submit one."));
             }
         } catch (Exception ex2) {
-            System.err.println("Error loading leave history: " + ex2.getMessage());
+            log.error("Error loading leave history: " + ex2.getMessage());
             tbl.setPlaceholder(new Label("Error loading history: " + ex2.getMessage()));
         }
 
@@ -1953,7 +1944,7 @@ public abstract class BaseDashboard {
             confirm.setTitle("Confirm Leave Request");
             confirm.setHeaderText("Submit Leave Request?");
             String fileAttachment = selectedFile[0] != null ? "\nAttached: " + selectedFile[0].getName() : "";
-            confirm.setContentText(String.format("Leave Type: %s\nDuration: %d day(s)\nFrom: %s\nTo: %s%s\n\nProceed with submission?",
+            confirm.setContentText(String.format("Leave Type: %s%nDuration: %d day(s)%nFrom: %s%nTo: %s%s%n%nProceed with submission?",
                 leaveType, daysRequested, startDate, endDate, fileAttachment));
             confirm.showAndWait().ifPresent(response -> {
                 if (response == ButtonType.OK) {
@@ -1970,7 +1961,7 @@ public abstract class BaseDashboard {
                         showAlert("Error", result.getMessage());
                         return;
                     }
-                    showAlert("Success", String.format("Leave request submitted!\n\nType: %s\nDays: %d\nFrom: %s\nTo: %s\n\nStatus: Sent — awaiting HR review.",
+                    showAlert("Success", String.format("Leave request submitted!%n%nType: %s%nDays: %d%nFrom: %s%nTo: %s%n%nStatus: Sent — awaiting HR review.",
                         leaveType, daysRequested, startDate, endDate));
                     
                     // Immediately update the Leave Status stats card to "Sent"
@@ -2160,7 +2151,7 @@ public abstract class BaseDashboard {
      */
     private void openEmployeeProfile() {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/motorph/payroll/javafx/view/EmployeeProfile.fxml"));
+            FXMLLoader loader = new FXMLLoader(BaseDashboard.class.getResource("/com/motorph/payroll/javafx/view/EmployeeProfile.fxml"));
             Parent root = loader.load();
             
             EmployeeProfileController controller = loader.getController();
@@ -2174,7 +2165,7 @@ public abstract class BaseDashboard {
             profileStage.show();
         } catch (Exception e) {
             showAlert("Error", "Could not open Profile: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -2210,7 +2201,7 @@ public abstract class BaseDashboard {
             }
             
         } catch (Exception e) {
-            System.err.println("Error fetching latest payslip info: " + e.getMessage());
+            log.error("Error fetching latest payslip info: " + e.getMessage());
             return new String[]{"Error", "N/A"};
         }
     }
@@ -2605,7 +2596,7 @@ public abstract class BaseDashboard {
                     tbl.setPlaceholder(emptyState);
                 }
             } catch (Exception ex) {
-                System.err.println("ERROR loading leave history: " + ex.getMessage());
+                log.error("ERROR loading leave history: " + ex.getMessage());
                 Label errorLabel = new Label("Unable to load leave history.\nPlease try again later.");
                 errorLabel.setStyle("-fx-text-fill: #dc2626; -fx-font-size: 14px;");
                 tbl.setPlaceholder(errorLabel);
@@ -2678,7 +2669,7 @@ public abstract class BaseDashboard {
                             com.motorph.payroll.service.DashboardDataService.logLeaveAuditEntry(
                                 Integer.parseInt(requestId), currentUser.getFullName(), status, "Cancelled");
                         } catch (Exception auditEx) {
-                            System.err.println("WARNING: Failed to log cancellation in audit trail: " + auditEx.getMessage());
+                            log.error("WARNING: Failed to log cancellation in audit trail: " + auditEx.getMessage());
                         }
 
                         refreshLeaveBalanceDisplay();
@@ -2690,8 +2681,8 @@ public abstract class BaseDashboard {
                         showAlert("Error", "Failed to cancel leave request: " + result.getMessage());
                     }
                 } catch (Exception ex) {
-                    System.err.println("ERROR cancelling leave: " + ex.getMessage());
-                    System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+                    log.error("ERROR cancelling leave: " + ex.getMessage());
+                    log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
                     showAlert("Error", "An unexpected error occurred: " + ex.getMessage());
                 }
             }
@@ -2748,7 +2739,7 @@ public abstract class BaseDashboard {
                 outerScroll.setContent(content);
             }
         } catch (Exception ex) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
         }
     }
     
@@ -2766,7 +2757,7 @@ public abstract class BaseDashboard {
             Button backBtn = (Button) header.getChildren().get(0);
             backBtn.setOnAction(e -> navigateBackToCurrentHome());
         } catch (Exception ignored) {
-            System.err.println("navigateTo: could not patch back button — " + ignored.getMessage());
+            log.error("navigateTo: could not patch back button — " + ignored.getMessage());
         }
         navigateInCurrentTab(view);
     }
@@ -2784,7 +2775,7 @@ public abstract class BaseDashboard {
                     return ((javafx.scene.control.TabPane) inner).getSelectionModel().getSelectedIndex() == 0;
                 }
             }
-        } catch (Exception ignored) { System.err.println("Ignored exception: " + ignored.getMessage()); }
+        } catch (Exception ignored) { log.error("Ignored exception: " + ignored.getMessage()); }
         return false;
     }
 
@@ -3339,7 +3330,7 @@ for (int i = 0; i < cols.length; i++) {
     TableColumn<String[], String> c = new TableColumn<>(cols[i][0]);
     c.setPrefWidth(widths[i]);
     c.setStyle("-fx-border-color: #dee2e6; -fx-border-width: 1px 1px 1px 1px; -fx-padding: 8px; -fx-font-weight: bold; -fx-background-color: #f8f9fa;");
-    c.setCellValueFactory(d -> { String[] r = d.getValue(); if (r.length <= idx) { System.err.println("SHORT ROW[attnd col=" + idx + "] len=" + r.length + " row=" + java.util.Arrays.toString(r)); return new javafx.beans.property.SimpleStringProperty(""); } return new javafx.beans.property.SimpleStringProperty(r[idx]); });
+    c.setCellValueFactory(d -> { String[] r = d.getValue(); if (r.length <= idx) { log.error("SHORT ROW[attnd col=" + idx + "] len=" + r.length + " row=" + java.util.Arrays.toString(r)); return new javafx.beans.property.SimpleStringProperty(""); } return new javafx.beans.property.SimpleStringProperty(r[idx]); });
     if (cols[i][0].equals("Status")) {
         c.setCellFactory(col -> new javafx.scene.control.TableCell<String[], String>() {
             @Override
@@ -3428,7 +3419,7 @@ for (int i = 0; i < cols.length; i++) {
                         else if (status.contains("Late")) late++;
                         else if (status.contains("Absent")) absent++;
                     }
-                } catch (Exception ignored) { System.err.println("Ignored exception: " + ignored.getMessage()); }
+                } catch (Exception ignored) { log.error("Ignored exception: " + ignored.getMessage()); }
             }
             
             // Count today's leave requests
@@ -3465,7 +3456,7 @@ for (int i = 0; i < cols.length; i++) {
                     LocalDate recordDate = LocalDate.parse(record[3]);
                     if (startDate != null && recordDate.isBefore(startDate)) continue;
                     if (endDate != null && recordDate.isAfter(endDate)) continue;
-                } catch (Exception ignored) { System.err.println("Ignored exception: " + ignored.getMessage()); }
+                } catch (Exception ignored) { log.error("Ignored exception: " + ignored.getMessage()); }
                 
                 tbl.getItems().add(record);
             }
@@ -3523,7 +3514,7 @@ for (int i = 0; i < cols.length; i++) {
                     return;
                 }
             } catch (Exception ex) {
-                System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+                log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
                 showAlert("Export Failed", "Could not export data: " + ex.getMessage());
             }
         });
@@ -3594,7 +3585,7 @@ for (int i = 0; i < cols.length; i++) {
                 );
             }
         } catch (Exception e) {
-            System.err.println("Error refreshing leave balance display: " + e.getMessage());
+            log.error("Error refreshing leave balance display: " + e.getMessage());
         }
     }
 
@@ -3608,7 +3599,7 @@ for (int i = 0; i < cols.length; i++) {
                 });
             }
         } catch (Exception e) {
-            System.err.println("Error refreshing leave status display: " + e.getMessage());
+            log.error("Error refreshing leave status display: " + e.getMessage());
         }
     }
 
@@ -3814,7 +3805,7 @@ for (int i = 0; i < cols.length; i++) {
             payslipStage.show();
         } catch (Exception e) {
             showAlert("Error", "Could not open Latest Payslip: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
@@ -3832,7 +3823,7 @@ for (int i = 0; i < cols.length; i++) {
             payslipStage.show();
         } catch (Exception e) {
             showAlert("Error", "Could not open Payslips: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -4066,7 +4057,7 @@ for (int i = 0; i < cols.length; i++) {
                 String fileAttachment = selectedFile[0] != null
                     ? "\nAttached: " + selectedFile[0].getName() : "";
                 confirm.setContentText(String.format(
-                    "Leave Type: %s\nDuration: %d day(s)\nFrom: %s\nTo: %s%s\n\nProceed with submission?",
+                    "Leave Type: %s%nDuration: %d day(s)%nFrom: %s%nTo: %s%s%n%nProceed with submission?",
                     leaveType, daysRequested, startDate, endDate, fileAttachment));
 
                 confirm.showAndWait().ifPresent(response -> {
@@ -4086,7 +4077,7 @@ for (int i = 0; i < cols.length; i++) {
                         }
                         addTransactionToHistory("Leave Request Submitted");
                         showAlert("Success", String.format(
-                            "Leave request submitted!\n\nType: %s\nDays: %d\nFrom: %s\nTo: %s\n\nStatus: Sent — awaiting HR review.",
+                            "Leave request submitted!%n%nType: %s%nDays: %d%nFrom: %s%nTo: %s%n%nStatus: Sent — awaiting HR review.",
                             leaveType, daysRequested, startDate, endDate));
                         leaveStage.close();
                         
@@ -4095,7 +4086,7 @@ for (int i = 0; i < cols.length; i++) {
                             try {
                                 showLeaveStatusHistory();
                             } catch (Exception refreshEx) {
-                                System.err.println("WARNING: Failed to auto-refresh leave history: " + refreshEx.getMessage());
+                                log.error("WARNING: Failed to auto-refresh leave history: " + refreshEx.getMessage());
                             }
                         });
                     }
@@ -4126,7 +4117,7 @@ for (int i = 0; i < cols.length; i++) {
 
         } catch (Exception e) {
             showAlert("Error", "Could not open Leave Request form: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -4331,7 +4322,7 @@ for (int i = 0; i < cols.length; i++) {
             });
 
             TableColumn<String[], String> overbreakCol = new TableColumn<>("Overbreak");
-            overbreakCol.setCellValueFactory(d -> { String[] r = d.getValue(); if (r.length <= 7) { System.err.println("SHORT ROW[overbreakCol] len=" + r.length + " row=" + java.util.Arrays.toString(r)); return new javafx.beans.property.SimpleStringProperty(""); } return new javafx.beans.property.SimpleStringProperty(r[7]); });
+            overbreakCol.setCellValueFactory(d -> { String[] r = d.getValue(); if (r.length <= 7) { log.error("SHORT ROW[overbreakCol] len=" + r.length + " row=" + java.util.Arrays.toString(r)); return new javafx.beans.property.SimpleStringProperty(""); } return new javafx.beans.property.SimpleStringProperty(r[7]); });
             overbreakCol.setPrefWidth(68);
 
             // Status column: index [8], colour-coded, no Undertime
@@ -4371,8 +4362,8 @@ for (int i = 0; i < cols.length; i++) {
                 try {
                     historyTable.getItems().add(attendanceDbRowToDisplay(row));
                 } catch (Exception rowEx) {
-                    System.err.println("attendanceDbRowToDisplay error (row skipped): " + rowEx.getMessage());
-                    System.err.println("Error in " + getClass().getSimpleName() + ": " + rowEx.getMessage());
+                    log.error("attendanceDbRowToDisplay error (row skipped): " + rowEx.getMessage());
+                    log.error("Error in " + getClass().getSimpleName() + ": " + rowEx.getMessage());
                 }
             }
             if (historyTable.getItems().isEmpty()) {
@@ -4592,7 +4583,7 @@ for (int i = 0; i < cols.length; i++) {
                         alert.setTitle("Overbreak Warning");
                         alert.setHeaderText("Lunch Break Exceeded 1 Hour Limit");
                         alert.setContentText(String.format(
-                            "Lunch Duration: %02d:%02d\nAllowed: 1:00\nOverbreak: %02d:%02d\n\n" +
+                            "Lunch Duration: %02d:%02d%nAllowed: 1:00%nOverbreak: %02d:%02d%n%n" +
                             "The overbreak time will be deducted from your working hours.",
                             actualLunchMin / 60, actualLunchMin % 60, overH, overM));
                         alert.showAndWait();
@@ -4701,7 +4692,7 @@ for (int i = 0; i < cols.length; i++) {
                 msg.append("Clocked out at ").append(timeStr).append("\n\n");
                 msg.append("Net Working Hours: ").append(String.format("%02d:%02d", netH, netM)).append("\n");
                 msg.append("Status: ").append(status).append("\n");
-                if (otHours > 0.001) msg.append(String.format("Overtime: %.2f hrs\n", otHours));
+                if (otHours > 0.001) msg.append(String.format("Overtime: %.2f hrs%n", otHours));
                 if (ob.toMinutes() > 0)
                     msg.append(String.format("Overbreak Deducted: %02d:%02d:%02d",
                         ob.toHours(), ob.toMinutesPart(), ob.toSecondsPart()));
@@ -4721,7 +4712,7 @@ for (int i = 0; i < cols.length; i++) {
                 try {
                     LocalDate noteDate = LocalDate.parse(sel[9]); // raw ISO date now at index 9
                     showAttendanceNoteDialog(empId, noteDate, rowStatus, sel[0]);
-                } catch (Exception ex) { /* ignore unparseable dates */ }
+                } catch (Exception ex) { log.error("[BaseDashboard] " + ex.getMessage()); }
             });
 
             Button closeBtn = new Button("Close");
@@ -4741,7 +4732,7 @@ for (int i = 0; i < cols.length; i++) {
 
         } catch (Exception e) {
             showAlert("Error", "Could not open Attendance: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -4897,7 +4888,7 @@ for (int i = 0; i < cols.length; i++) {
                     break;
                 }
             }
-        } catch (Exception ignored) { System.err.println("Ignored exception: " + ignored.getMessage()); }
+        } catch (Exception ignored) { log.error("Ignored exception: " + ignored.getMessage()); }
 
         HBox btnRow = new HBox(10);
         btnRow.setAlignment(Pos.CENTER_RIGHT);
@@ -5032,7 +5023,7 @@ for (int i = 0; i < cols.length; i++) {
             
         } catch (Exception e) {
             showAlert("Error", "Could not open Employee Management: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -5209,7 +5200,7 @@ for (int i = 0; i < cols.length; i++) {
             
         } catch (Exception e) {
             showAlert("Error", "Could not open Attendance Tracking: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -5323,7 +5314,7 @@ for (int i = 0; i < cols.length; i++) {
             
         } catch (Exception e) {
             showAlert("Error", "Could not open Leave Management: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -5412,7 +5403,7 @@ for (int i = 0; i < cols.length; i++) {
             
         } catch (Exception e) {
             showAlert("Error", "Could not open Payroll Processing: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -5531,7 +5522,7 @@ for (int i = 0; i < cols.length; i++) {
             
         } catch (Exception e) {
             showAlert("Error", "Could not open Performance Management: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -5671,6 +5662,8 @@ for (int i = 0; i < cols.length; i++) {
                 actions.add(new ModuleCard(AppIcons.MONEY,      "Benefits",      "View employee benefits and allowances", "Employee benefits and compensation details",    Color.rgb(52, 152, 219)));
                 actions.add(new ModuleCard(AppIcons.ANALYTICS,  "My Reports",    "Personal reports and documents",     "Personal reports and document management",         Color.rgb(155, 89, 182)));
                 break;
+            default:
+                break;
         }
         
         return actions;
@@ -5713,8 +5706,10 @@ for (int i = 0; i < cols.length; i++) {
             case EMPLOYEE:
                 modules.add(new ModuleCard(AppIcons.BOOKS, "Help & Support", "User guides and documentation", "Help documentation and user guides", Color.rgb(52, 152, 219)));
                 break;
+            default:
+                break;
         }
-        
+
         return modules;
     }
     
@@ -5890,6 +5885,7 @@ for (int i = 0; i < cols.length; i++) {
             // case "EMPLOYEES": content = createEmployeeDashboardPanel();       break;
             case "IT":        content = createITDepartmentDashboard();        break;
             case "EXECUTIVE": content = createAdminDashboard(); break;
+            default: break;
         }
         if (content != null) navigateInCurrentTab(content);
     }
@@ -5949,7 +5945,7 @@ for (int i = 0; i < cols.length; i++) {
                                 payslipValueLabel.setText(info[0]);
                             });
                         } catch (Exception ex) {
-                            System.err.println("Error refreshing latest payslip stat: " + ex.getMessage());
+                            log.error("Error refreshing latest payslip stat: " + ex.getMessage());
                         }
                     });
                     t.setDaemon(true);
@@ -5961,7 +5957,7 @@ for (int i = 0; i < cols.length; i++) {
                 if (newScene == null) payslipRefreshTimer.stop();
             });
         } catch (Exception e) {
-            System.err.println("Could not attach payslip refresh timer: " + e.getMessage());
+            log.error("Could not attach payslip refresh timer: " + e.getMessage());
         }
 
         // Leave balance stat card with real-time refresh
@@ -5975,7 +5971,7 @@ for (int i = 0; i < cols.length; i++) {
             leaveBalanceLabel[0] = (Label) topRow.getChildren().get(1);
             leaveBalanceMiniLabel = leaveBalanceLabel[0];
         } catch (Exception e) {
-            System.err.println("Error finding leave balance label: " + e.getMessage());
+            log.error("Error finding leave balance label: " + e.getMessage());
         }
         
         final double[] lastKnownBalance = { -1.0 }; // -1 indicates no previous value
@@ -5997,7 +5993,7 @@ for (int i = 0; i < cols.length; i++) {
                             });
                         }
                     } catch (Exception e) {
-                        System.err.println("Error checking leave balance: " + e.getMessage());
+                        log.error("Error checking leave balance: " + e.getMessage());
                     }
                 });
                 t.setDaemon(true);
@@ -6035,7 +6031,7 @@ for (int i = 0; i < cols.length; i++) {
                             leaveStatusValueLabel.setText(info[0]);
                             leaveStatusValueLabel.setTextFill(Color.web(info[1]));
                         });
-                    } catch (Exception ignored) { System.err.println("Ignored exception: " + ignored.getMessage()); }
+                    } catch (Exception ignored) { log.error("Ignored exception: " + ignored.getMessage()); }
                 });
                 t.setDaemon(true);
                 t.start();
@@ -6052,7 +6048,7 @@ for (int i = 0; i < cols.length; i++) {
             try {
                 showLeaveStatusHistory();
             } catch (Exception ex) {
-                System.err.println("ERROR: Failed to open leave status history: " + ex.getMessage());
+                log.error("ERROR: Failed to open leave status history: " + ex.getMessage());
                 showAlert("Error", "Could not load leave history. Please try again.");
             }
         });
@@ -6939,7 +6935,7 @@ for (int i = 0; i < cols.length; i++) {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getConnection();
              java.sql.PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, employeeId);
-            java.sql.ResultSet rs = stmt.executeQuery();
+            try (java.sql.ResultSet rs = stmt.executeQuery()) {
             if (rs.next()) {
                 data.put("gender", getStringOrDefault(rs, "gender", "N/A"));
                 data.put("marital_status", getStringOrDefault(rs, "marital_status", "N/A"));
@@ -7017,8 +7013,8 @@ for (int i = 0; i < cols.length; i++) {
                 data.put("clothing_allowance", formatCurrency(clothingAllowance));
                 
             }
-        } catch (Exception e) {
-            System.err.println("Error fetching employee profile: " + e.getMessage());
+        }} catch (Exception e) {
+            log.error("Error fetching employee profile: " + e.getMessage());
         }
         return data;
     }
@@ -7097,11 +7093,11 @@ for (int i = 0; i < cols.length; i++) {
                 this.employeeDashboardPanel = createEmployeeCardDashboard();
                 this.employeeDashboardPanel.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
                 employeeContentArea.getChildren().setAll(this.employeeDashboardPanel);
-                System.out.println("Employee dashboard stats refreshed");
+                log.info("Employee dashboard stats refreshed");
             }
             
         } catch (Exception ex) {
-            System.err.println("Error refreshing dashboard stats: " + ex.getMessage());
+            log.error("Error refreshing dashboard stats: " + ex.getMessage());
         }
     }
 
@@ -7267,7 +7263,7 @@ for (int i = 0; i < cols.length; i++) {
             
         } catch (Exception e) {
             showAlert("Error", "Could not open HR Reports: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
@@ -7456,7 +7452,7 @@ for (int i = 0; i < cols.length; i++) {
 
         TableColumn<String[], String> maritalCol = new TableColumn<>("Marital Status");
         maritalCol.setPrefWidth(110);
-        maritalCol.setCellValueFactory(d -> { String[] r = d.getValue(); if (r.length <= 7) { System.err.println("SHORT ROW[maritalCol] len=" + r.length + " row=" + java.util.Arrays.toString(r)); return new javafx.beans.property.SimpleStringProperty(""); } return new javafx.beans.property.SimpleStringProperty(r[7]); });
+        maritalCol.setCellValueFactory(d -> { String[] r = d.getValue(); if (r.length <= 7) { log.error("SHORT ROW[maritalCol] len=" + r.length + " row=" + java.util.Arrays.toString(r)); return new javafx.beans.property.SimpleStringProperty(""); } return new javafx.beans.property.SimpleStringProperty(r[7]); });
 
         // Logical order: ID, Name, Dept, Position, Employment Status, Marital Status, Hire Date, Supervisor
         empTable.getColumns().addAll(empIdCol, nameCol, deptCol, positionCol, statusCol, maritalCol, hireDateCol, supervisorCol);
@@ -8103,7 +8099,7 @@ for (int i = 0; i < cols.length; i++) {
                 if (dobField.getText() != null && !dobField.getText().isEmpty()) {
                     try { birthdayStr = java.time.LocalDate.parse(dobField.getText(),
                         java.time.format.DateTimeFormatter.ofPattern("MM/dd/yyyy")).toString();
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
                 }
                 String hireDateStr = (hireDateField.getText() != null && !hireDateField.getText().isEmpty())
                     ? java.time.LocalDate.parse(hireDateField.getText(),
@@ -8153,7 +8149,7 @@ for (int i = 0; i < cols.length; i++) {
                     errorMsg += "\nCaused by: " + ex.getCause().getMessage();
                 }
                 showAlert("Database Error", errorMsg);
-                System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+                log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
             }
         });
         
@@ -8515,7 +8511,7 @@ for (int i = 0; i < cols.length; i++) {
                     try {
                         dobField.setText(java.time.LocalDate.parse(birthday)
                             .format(java.time.format.DateTimeFormatter.ofPattern("MM/dd/yyyy")));
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
                 }
                 positionCombo.setValue(ed.getOrDefault("position", ""));
                 deptCombo.setValue(ed.getOrDefault("department", ""));
@@ -8526,12 +8522,12 @@ for (int i = 0; i < cols.length; i++) {
                 String supIdStr = ed.get("supervisorId");
                 if (supName != null && supIdStr != null) {
                     supervisorCombo.setValue(supName);
-                    try { supervisorIdMap.put(supName, Integer.parseInt(supIdStr)); } catch (Exception ignored) {}
+                    try { supervisorIdMap.put(supName, Integer.parseInt(supIdStr)); } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
                 }
-                String bs = ed.get("basicSalary"); if (bs != null && !bs.isEmpty()) { try { basicSalaryField.setText(String.valueOf((int)Double.parseDouble(bs))); } catch(Exception ignored) {} }
-                String rs2 = ed.get("riceSubsidy"); if (rs2 != null && !rs2.isEmpty()) { try { riceSubsidyField.setText(String.valueOf((int)Double.parseDouble(rs2))); } catch(Exception ignored) {} }
-                String pa = ed.get("phoneAllowance"); if (pa != null && !pa.isEmpty()) { try { phoneAllowanceField.setText(String.valueOf((int)Double.parseDouble(pa))); } catch(Exception ignored) {} }
-                String ca = ed.get("clothingAllowance"); if (ca != null && !ca.isEmpty()) { try { clothingAllowanceField.setText(String.valueOf((int)Double.parseDouble(ca))); } catch(Exception ignored) {} }
+                String bs = ed.get("basicSalary"); if (bs != null && !bs.isEmpty()) { try { basicSalaryField.setText(String.valueOf((int)Double.parseDouble(bs))); } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); } }
+                String rs2 = ed.get("riceSubsidy"); if (rs2 != null && !rs2.isEmpty()) { try { riceSubsidyField.setText(String.valueOf((int)Double.parseDouble(rs2))); } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); } }
+                String pa = ed.get("phoneAllowance"); if (pa != null && !pa.isEmpty()) { try { phoneAllowanceField.setText(String.valueOf((int)Double.parseDouble(pa))); } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); } }
+                String ca = ed.get("clothingAllowance"); if (ca != null && !ca.isEmpty()) { try { clothingAllowanceField.setText(String.valueOf((int)Double.parseDouble(ca))); } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); } }
                 streetNumField.setText(ed.getOrDefault("streetNum", ""));    streetNameField.setText(ed.getOrDefault("streetName", ""));
                 roomNumberField.setText(ed.getOrDefault("roomNumber", ""));   floorNumberField.setText(ed.getOrDefault("floorNumber", ""));
                 buildingNameField.setText(ed.getOrDefault("buildingName", "")); barangayField.setText(ed.getOrDefault("barangay", ""));
@@ -8577,7 +8573,7 @@ for (int i = 0; i < cols.length; i++) {
                     }
             }
         } catch (Exception ex) {
-            System.err.println("Error loading employee data: " + ex.getMessage());
+            log.error("Error loading employee data: " + ex.getMessage());
         }
         
         // ========== BUTTONS ==========
@@ -8693,7 +8689,7 @@ for (int i = 0; i < cols.length; i++) {
                 if (dobField.getText() != null && !dobField.getText().isEmpty()) {
                     try { birthdayStr = java.time.LocalDate.parse(dobField.getText(),
                         java.time.format.DateTimeFormatter.ofPattern("MM/dd/yyyy")).toString();
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
                 }
                 java.util.Map<String, Object> data = new java.util.LinkedHashMap<>();
                 data.put("firstName", firstName);   data.put("lastName", lastName);
@@ -8720,7 +8716,7 @@ for (int i = 0; i < cols.length; i++) {
 
             } catch (Exception ex) {
                 showAlert("Database Error", "Could not update employee: " + ex.getMessage());
-                System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+                log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
                 return;
             }
             
@@ -9256,7 +9252,7 @@ for (int i = 0; i < cols.length; i++) {
             dashTimer.setCycleCount(javafx.animation.Animation.INDEFINITE);
             dashTimer.play();
             itDash.sceneProperty().addListener((obs, os, ns) -> { if (ns == null) dashTimer.stop(); });
-        } catch (Exception ignored) { System.err.println("Ignored exception: " + ignored.getMessage()); }
+        } catch (Exception ignored) { log.error("Ignored exception: " + ignored.getMessage()); }
         return itDash;
     }
 
@@ -9706,10 +9702,10 @@ for (int i = 0; i < cols.length; i++) {
                     try (java.sql.Connection c =
                             MySQLDatabaseConnection.getInstance().getNewConnection()) {
                         if (c != null)
-                            c.createStatement().execute("ANALYZE TABLE `" + row[0] + "`");
+                            try (java.sql.Statement _st7 = c.createStatement()) { _st7.execute("ANALYZE TABLE `" + row[0] + "`"); }
                         done++;
                     } catch (Exception ex) {
-                        System.err.println("Analyze error on " + row[0] + ": " + ex.getMessage());
+                        log.error("Analyze error on " + row[0] + ": " + ex.getMessage());
                     }
                 }
                 final int finalDone = done;
@@ -9739,13 +9735,14 @@ for (int i = 0; i < cols.length; i++) {
             try (java.sql.Connection c =
                     MySQLDatabaseConnection.getInstance().getNewConnection()) {
                 if (c != null) {
-                    java.sql.ResultSet rs = c.prepareStatement(
+                    try (java.sql.PreparedStatement _p = c.prepareStatement(
                         "SELECT TABLE_NAME, ENGINE, " +
                         "COALESCE(TABLE_ROWS,0) AS tbl_rows, " +
                         "COALESCE(DATA_LENGTH+INDEX_LENGTH,0) AS tbl_size " +
                         "FROM INFORMATION_SCHEMA.TABLES " +
                         "WHERE TABLE_SCHEMA = DATABASE() " +
-                        "ORDER BY TABLE_NAME").executeQuery();
+                        "ORDER BY TABLE_NAME");
+                         java.sql.ResultSet rs = _p.executeQuery()) {
                     while (rs.next()) {
                         long r = rs.getLong("tbl_rows");
                         long s = rs.getLong("tbl_size");
@@ -9757,9 +9754,10 @@ for (int i = 0; i < cols.length; i++) {
                             formatDbBytes(s)
                         });
                     }
+                    }
                 }
             } catch (Exception ex) {
-                System.err.println("DB Admin loader error: " + ex.getMessage());
+                log.error("DB Admin loader error: " + ex.getMessage());
             }
             final java.util.List<String[]> fr = rows;
             final long fRows = totalRows, fSize = totalSize;
@@ -9787,13 +9785,13 @@ for (int i = 0; i < cols.length; i++) {
             try (java.sql.Connection c =
                     MySQLDatabaseConnection.getInstance().getNewConnection()) {
                 if (c != null && validOp && validTable) {
-                    java.sql.ResultSet rs = c.createStatement()
-                        .executeQuery(op + " TABLE `" + tableName + "`");
+                    try (java.sql.Statement _st901 = c.createStatement();
+             java.sql.ResultSet rs = _st901.executeQuery(op + " TABLE `" + tableName + "`")) {
                     if (rs.next()) {
                         String msg = rs.getString("Msg_text");
                         if (msg != null) result = msg;
                     }
-                }
+                }}
             } catch (Exception ex) {
                 result = "Error: " + ex.getMessage();
             }
@@ -9837,7 +9835,7 @@ for (int i = 0; i < cols.length; i++) {
     }
 
     protected void ensureUserCredentialsTable(java.sql.Connection conn) throws Exception {
-        conn.createStatement().executeUpdate(
+        try (java.sql.Statement _st8 = conn.createStatement()) { _st8.executeUpdate(
             "CREATE TABLE IF NOT EXISTS user_credentials (" +
             "  emp_id         VARCHAR(20)  PRIMARY KEY," +
             "  password       VARCHAR(200) NOT NULL DEFAULT 'Password@123'," +
@@ -9846,18 +9844,18 @@ for (int i = 0; i < cols.length; i++) {
             "  created_at     DATETIME DEFAULT CURRENT_TIMESTAMP," +
             "  last_reset     DATETIME," +
             "  reset_by       VARCHAR(100)" +
-            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
     }
 
     /** Creates system_audit_log table if it does not yet exist. */
     protected void ensureSystemAuditLogTable(java.sql.Connection conn) throws Exception {
-        conn.createStatement().executeUpdate(
+        try (java.sql.Statement _st9 = conn.createStatement()) { _st9.executeUpdate(
             "CREATE TABLE IF NOT EXISTS system_audit_log (" +
             "  log_id       INT AUTO_INCREMENT PRIMARY KEY," +
             "  emp_id       VARCHAR(20)  NOT NULL," +
             "  action       VARCHAR(255) NOT NULL," +
             "  performed_at DATETIME DEFAULT CURRENT_TIMESTAMP" +
-            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
     }
 
     /** Tab 1: employees without credentials. IT provisions their initial account here. */
@@ -10359,7 +10357,8 @@ for (int i = 0; i < cols.length; i++) {
                     MySQLDatabaseConnection.getInstance().getNewConnection()) {
                 if (c != null) {
                     // Load employee_relations cases
-                    java.sql.ResultSet rs = c.createStatement().executeQuery(
+                    try (java.sql.Statement _st1 = c.createStatement();
+             java.sql.ResultSet rs = _st1.executeQuery(
                         "SELECT er.er_id, " +
                         "CONCAT(e.first_name,' ',e.last_name) AS emp_name, " +
                         "er.er_type, er.subject, " +
@@ -10369,7 +10368,7 @@ for (int i = 0; i < cols.length; i++) {
                         "er.description, er.action_taken, er.emp_id " +
                         "FROM employee_relations er " +
                         "JOIN employee e ON er.emp_id = e.emp_id " +
-                        "ORDER BY er.logged_date DESC, er.er_id DESC");
+                        "ORDER BY er.logged_date DESC, er.er_id DESC")) {
                     while (rs.next()) rows.add(new String[]{
                         String.valueOf(rs.getInt("er_id")),
                         rs.getString("emp_name"),
@@ -10384,7 +10383,8 @@ for (int i = 0; i < cols.length; i++) {
                     });
                     
                     // Load payslip_dispute cases
-                    java.sql.ResultSet rs2 = c.createStatement().executeQuery(
+                    try (java.sql.Statement _st2 = c.createStatement();
+             java.sql.ResultSet rs2 = _st2.executeQuery(
                         "SELECT pd.dispute_id, " +
                         "CONCAT(e.first_name,' ',e.last_name) AS emp_name, " +
                         "pd.payslip_no, pd.reason, pd.status, " +
@@ -10392,7 +10392,7 @@ for (int i = 0; i < cols.length; i++) {
                         "pd.attachments, pd.emp_id " +
                         "FROM payslip_dispute pd " +
                         "JOIN employee e ON pd.emp_id = e.emp_id " +
-                        "ORDER BY pd.submitted_at DESC, pd.dispute_id DESC");
+                        "ORDER BY pd.submitted_at DESC, pd.dispute_id DESC")) {
                     while (rs2.next()) rows.add(new String[]{
                         "PD-" + rs2.getInt("dispute_id"),
                         rs2.getString("emp_name"),
@@ -10405,9 +10405,9 @@ for (int i = 0; i < cols.length; i++) {
                         rs2.getString("attachments"),
                         rs2.getString("emp_id")
                     });
-                }
+                }}}
             } catch (Exception ex) {
-                System.err.println("ER load error: " + ex.getMessage());
+                log.error("ER load error: " + ex.getMessage());
             }
             final java.util.List<String[]> fr = rows;
             Platform.runLater(() -> {
@@ -10533,34 +10533,34 @@ for (int i = 0; i < cols.length; i++) {
                         MySQLDatabaseConnection.getInstance().getNewConnection()) {
                     if (c != null) {
                         if (isNew) {
-                            java.sql.PreparedStatement ps = c.prepareStatement(
+                            try (java.sql.PreparedStatement ps = c.prepareStatement(
                                 "INSERT INTO employee_relations " +
                                 "(emp_id, er_type, subject, severity, status, description, " +
                                 "action_taken, logged_by, logged_date) " +
-                                "VALUES (?,?,?,?,?,?,?,?,CURDATE())");
+                                "VALUES (?,?,?,?,?,?,?,?,CURDATE())")) {
                             ps.setString(1, empId);   ps.setString(2, type);
                             ps.setString(3, subj);    ps.setString(4, "—".equals(sev) ? null : sev);
                             ps.setString(5, status);  ps.setString(6, desc.isEmpty() ? null : desc);
                             ps.setString(7, action.isEmpty() ? null : action);
                             ps.setString(8, currentUser.getEmployeeId());
                             ps.executeUpdate();
-                        } else {
-                            java.sql.PreparedStatement ps = c.prepareStatement(
+                        }} else {
+                            try (java.sql.PreparedStatement ps = c.prepareStatement(
                                 "UPDATE employee_relations SET er_type=?, subject=?, " +
                                 "severity=?, status=?, description=?, action_taken=?, " +
                                 "resolution_date=CASE WHEN ? IN ('Resolved','Closed') " +
                                 "  THEN CURDATE() ELSE resolution_date END " +
-                                "WHERE er_id=?");
+                                "WHERE er_id=?")) {
                             ps.setString(1, type);   ps.setString(2, subj);
                             ps.setString(3, "—".equals(sev) ? null : sev);
                             ps.setString(4, status); ps.setString(5, desc.isEmpty() ? null : desc);
                             ps.setString(6, action.isEmpty() ? null : action);
                             ps.setString(7, status); ps.setString(8, row[0]);
                             ps.executeUpdate();
-                        }
+                        }}
                     }
                 } catch (Exception ex) {
-                    System.err.println("ER save error: " + ex.getMessage());
+                    log.error("ER save error: " + ex.getMessage());
                 }
                 Platform.runLater(() -> { dlg.close(); reload.run(); });
             }, "er-save").start();
@@ -10658,19 +10658,19 @@ for (int i = 0; i < cols.length; i++) {
                         // Extract dispute_id from "PD-1" format
                         String disputeIdStr = row[0].replace("PD-", "");
                         int disputeId = Integer.parseInt(disputeIdStr);
-                        java.sql.PreparedStatement ps = c.prepareStatement(
+                        try (java.sql.PreparedStatement ps = c.prepareStatement(
                             "UPDATE payslip_dispute SET status=?, resolution_notes=?, " +
                             "resolution_date=CASE WHEN ? IN ('Resolved','Rejected') " +
                             "  THEN CURDATE() ELSE resolution_date END " +
-                            "WHERE dispute_id=?");
+                            "WHERE dispute_id=?")) {
                         ps.setString(1, status);
                         ps.setString(2, action.isEmpty() ? null : action);
                         ps.setString(3, status);
                         ps.setInt(4, disputeId);
                         ps.executeUpdate();
-                    }
+                    }}
                 } catch (Exception ex) {
-                    System.err.println("Pay dispute save error: " + ex.getMessage());
+                    log.error("Pay dispute save error: " + ex.getMessage());
                 }
                 Platform.runLater(() -> { dlg.close(); reload.run(); });
             }, "pay-dispute-save").start();
@@ -10699,7 +10699,7 @@ for (int i = 0; i < cols.length; i++) {
     private void ensureEmployeeRelationsTable() {
         try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (c == null) return;
-            c.createStatement().execute(
+            try (java.sql.Statement _st10 = c.createStatement()) { _st10.execute(
                 "CREATE TABLE IF NOT EXISTS employee_relations (" +
                 "  er_id          INT AUTO_INCREMENT PRIMARY KEY," +
                 "  emp_id         VARCHAR(20) NOT NULL," +
@@ -10713,9 +10713,9 @@ for (int i = 0; i < cols.length; i++) {
                 "  logged_date    DATE DEFAULT (CURDATE())," +
                 "  resolution_date DATE," +
                 "  updated_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" +
-                ")");
+                ")"); }
         } catch (Exception ex) {
-            System.err.println("ensureEmployeeRelationsTable error: " + ex.getMessage());
+            log.error("ensureEmployeeRelationsTable error: " + ex.getMessage());
         }
     }
 
@@ -10788,7 +10788,7 @@ for (int i = 0; i < cols.length; i++) {
             _at.setCycleCount(javafx.animation.Animation.INDEFINITE);
             _at.play();
             layout.sceneProperty().addListener((_ob,_ov,_nv) -> { if (_nv==null) _at.stop(); });
-        } catch (Exception _ignored) { System.err.println("Ignored exception: " + _ignored.getMessage()); }
+        } catch (Exception _ignored) { log.error("Ignored exception: " + _ignored.getMessage()); }
 
         headerRow.getChildren().addAll(greetBox, hSpacer, statsRow);
 
@@ -11294,7 +11294,7 @@ for (int i = 0; i < cols.length; i++) {
                 java.sql.Connection tc =
                     MySQLDatabaseConnection.getInstance().getNewConnection();
                 boolean ok = tc != null;
-                if (tc != null) try { tc.close(); } catch (Exception ignore) {}
+                if (tc != null) try { tc.close(); } catch (Exception ignore) { log.error("[BaseDashboard] " + ignore.getMessage()); }
                 Alert a = new Alert(ok ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR);
                 a.setTitle("Database Connection Test");
                 a.setHeaderText(ok ? "Connection Successful" : "Connection Failed");
@@ -11324,11 +11324,13 @@ for (int i = 0; i < cols.length; i++) {
                             try (java.sql.Connection c =
                                     MySQLDatabaseConnection.getInstance().getNewConnection()) {
                                 if (c != null)
-                                    deleted = c.createStatement().executeUpdate(
-                                        "DELETE FROM system_audit_log " +
-                                        "WHERE performed_at < DATE_SUB(NOW(), INTERVAL 90 DAY)");
+                                    try (java.sql.Statement _st = c.createStatement()) {
+                                        deleted = _st.executeUpdate(
+                                            "DELETE FROM system_audit_log " +
+                                            "WHERE performed_at < DATE_SUB(NOW(), INTERVAL 90 DAY)");
+                                    }
                             } catch (Exception ex) {
-                                System.err.println("Audit purge error: " + ex.getMessage());
+                                log.error("Audit purge error: " + ex.getMessage());
                             }
                             final int d = deleted;
                             Platform.runLater(() -> {
@@ -11368,7 +11370,7 @@ for (int i = 0; i < cols.length; i++) {
             try (java.sql.Connection tc =
                     MySQLDatabaseConnection.getInstance().getNewConnection()) {
                 isDbOk = tc != null;
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
 
             int empCount  = getActualEmployeeCount();
             int openTicks = getItTicketCounts()[0];
@@ -11376,11 +11378,11 @@ for (int i = 0; i < cols.length; i++) {
             try (java.sql.Connection c =
                     MySQLDatabaseConnection.getInstance().getNewConnection()) {
                 if (c != null) {
-                    java.sql.ResultSet rs =
-                        c.createStatement().executeQuery("SELECT COUNT(*) FROM system_audit_log");
+                    try (java.sql.Statement _st3 = c.createStatement();
+             java.sql.ResultSet rs = _st3.executeQuery("SELECT COUNT(*) FROM system_audit_log")) {
                     if (rs.next()) auditCount = rs.getInt(1);
-                }
-            } catch (Exception ignored) {}
+                }}
+            } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
 
             final boolean db  = isDbOk;
             final int emp     = empCount;
@@ -11700,7 +11702,7 @@ for (int i = 0; i < cols.length; i++) {
                 try (java.sql.Connection c =
                         MySQLDatabaseConnection.getInstance().getNewConnection()) {
                     if (c != null) {
-                        java.sql.PreparedStatement ps = c.prepareStatement(
+                        try (java.sql.PreparedStatement ps = c.prepareStatement(
                             "SELECT e.emp_id, " +
                             "CONCAT(e.first_name,' ',e.last_name) AS emp_name, " +
                             "COALESCE(jp.position_name,'') AS pos, " +
@@ -11713,17 +11715,17 @@ for (int i = 0; i < cols.length; i++) {
                             "LEFT JOIN department d ON e.department_id = d.department_id " +
                             "LEFT JOIN performance_reviews pr " +
                             "  ON e.emp_id = pr.emp_id AND pr.review_period = ? " +
-                            "ORDER BY e.last_name");
+                            "ORDER BY e.last_name")) {
                         ps.setString(1, period);
-                        java.sql.ResultSet rs = ps.executeQuery();
+                        try (java.sql.ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) rows.add(new String[]{
                             rs.getString("emp_id"), rs.getString("emp_name"),
                             rs.getString("pos"),    rs.getString("dept"),
                             rs.getString("rating"), rs.getString("status")
                         });
-                    }
+                    }}}
                 } catch (Exception ex) {
-                    System.err.println("Error loading performance reviews: " + ex.getMessage());
+                    log.error("Error loading performance reviews: " + ex.getMessage());
                 }
                 final java.util.List<String[]> finalRows = rows;
                 Platform.runLater(() -> {
@@ -11750,18 +11752,19 @@ for (int i = 0; i < cols.length; i++) {
             try (java.sql.Connection c =
                     MySQLDatabaseConnection.getInstance().getNewConnection()) {
                 if (c != null) {
-                    java.sql.ResultSet rd = c.createStatement().executeQuery(
-                        "SELECT department_name FROM department ORDER BY department_name");
+                    try (java.sql.Statement _st4 = c.createStatement();
+             java.sql.ResultSet rd = _st4.executeQuery(
+                        "SELECT department_name FROM department ORDER BY department_name")) {
                     while (rd.next()) depts.add(rd.getString(1));
-                    java.sql.PreparedStatement ps = c.prepareStatement(
+                    try (java.sql.PreparedStatement ps = c.prepareStatement(
                         "SELECT d.department_name FROM employee e " +
                         "JOIN department d ON e.department_id = d.department_id " +
-                        "WHERE e.emp_id = ?");
+                        "WHERE e.emp_id = ?")) {
                     ps.setString(1, currentUser.getEmployeeId());
-                    java.sql.ResultSet ru = ps.executeQuery();
+                    try (java.sql.ResultSet ru = ps.executeQuery()) {
                     if (ru.next()) userDept = ru.getString(1);
-                }
-            } catch (Exception ignored) {}
+                }}}}
+            } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
             final java.util.List<String> finalDepts = depts;
             final String finalUserDept = userDept;
             Platform.runLater(() -> {
@@ -11812,7 +11815,7 @@ for (int i = 0; i < cols.length; i++) {
     private void ensurePerformanceReviewsTable() {
         try (java.sql.Connection c = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (c == null) return;
-            c.createStatement().executeUpdate(
+            try (java.sql.Statement _st11 = c.createStatement()) { _st11.executeUpdate(
                 "CREATE TABLE IF NOT EXISTS performance_reviews (" +
                 "  review_id          INT AUTO_INCREMENT PRIMARY KEY," +
                 "  emp_id             VARCHAR(20) NOT NULL," +
@@ -11827,8 +11830,8 @@ for (int i = 0; i < cols.length; i++) {
                 "  review_status      VARCHAR(20) DEFAULT 'Submitted'," +
                 "  reviewed_at        DATETIME DEFAULT CURRENT_TIMESTAMP," +
                 "  UNIQUE KEY uq_emp_period (emp_id, review_period)" +
-                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        } catch (Exception ignored) {}
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
+        } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
     }
 
     private void showPerformanceReviewDialog(String empId, String empName,
@@ -11858,12 +11861,12 @@ for (int i = 0; i < cols.length; i++) {
             try (java.sql.Connection c =
                     MySQLDatabaseConnection.getInstance().getNewConnection()) {
                 if (c != null) {
-                    java.sql.PreparedStatement ps = c.prepareStatement(
+                    try (java.sql.PreparedStatement ps = c.prepareStatement(
                         "SELECT overall_rating, attendance_score, productivity_score, " +
                         "teamwork_score, comments, goals " +
-                        "FROM performance_reviews WHERE emp_id=? AND review_period=?");
+                        "FROM performance_reviews WHERE emp_id=? AND review_period=?")) {
                     ps.setString(1, empId); ps.setString(2, period);
-                    java.sql.ResultSet rs = ps.executeQuery();
+                    try (java.sql.ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         ratingBox.setValue(rs.getString("overall_rating"));
                         int a = rs.getInt("attendance_score");
@@ -11877,8 +11880,8 @@ for (int i = 0; i < cols.length; i++) {
                         if (cm != null) commentArea.setText(cm);
                         if (gl != null) goalsArea.setText(gl);
                     }
-                }
-            } catch (Exception ignored) {}
+                }}}
+            } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
         }
 
         GridPane form = new GridPane();
@@ -11939,16 +11942,16 @@ for (int i = 0; i < cols.length; i++) {
                               " (overall_rating, attendance_score, productivity_score," +
                               "  teamwork_score, comments, goals, reviewer_id, emp_id," +
                               "  review_period) VALUES (?,?,?,?,?,?,?,?,?)";
-                        java.sql.PreparedStatement ps = c.prepareStatement(sql);
+                        try (java.sql.PreparedStatement ps = c.prepareStatement(sql)) {
                         ps.setString(1, rating);
                         ps.setInt(2, att); ps.setInt(3, prod); ps.setInt(4, team);
                         ps.setString(5, comment); ps.setString(6, goals);
                         ps.setString(7, currentUser.getEmployeeId());
                         ps.setString(8, empId); ps.setString(9, period);
                         ps.executeUpdate();
-                    }
+                    }}
                 } catch (Exception ex) {
-                    System.err.println("Error saving review: " + ex.getMessage());
+                    log.error("Error saving review: " + ex.getMessage());
                 }
                 Platform.runLater(() -> { dialog.close(); reload.run(); });
             }, "review-save").start();
@@ -12359,7 +12362,7 @@ for (int i = 0; i < cols.length; i++) {
 
         } catch (Exception e) {
             showAlert("Error", "Could not open Password Management: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -12547,11 +12550,11 @@ for (int i = 0; i < cols.length; i++) {
             try (java.sql.Connection c =
                     MySQLDatabaseConnection.getInstance().getNewConnection()) {
                 if (c != null) {
-                    java.sql.PreparedStatement ps = c.prepareStatement(
+                    try (java.sql.PreparedStatement ps = c.prepareStatement(
                         "SELECT status, COUNT(*) AS cnt FROM employee_relations " +
-                        "WHERE emp_id=? GROUP BY status");
+                        "WHERE emp_id=? GROUP BY status")) {
                     ps.setString(1, empId);
-                    java.sql.ResultSet rs = ps.executeQuery();
+                    try (java.sql.ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         String s = rs.getString("status");
                         long n   = rs.getLong("cnt");
@@ -12559,8 +12562,8 @@ for (int i = 0; i < cols.length; i++) {
                         else if ("In Progress".equals(s))                  inProg   = n;
                         else if ("Resolved".equals(s)||"Closed".equals(s)) resolved += n;
                     }
-                }
-            } catch (Exception ignored) {}
+                }}}
+            } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
             final long fo = open, fi = inProg, fr = resolved;
             Platform.runLater(() -> {
                 hrStatsBar.getChildren().setAll(
@@ -12682,24 +12685,24 @@ for (int i = 0; i < cols.length; i++) {
                 if (c != null) {
                     boolean filterStatus = !"All".equals(hrStatusFilter.getValue());
                     String statusWhere = filterStatus ? " AND er.status=?" : "";
-                    java.sql.PreparedStatement hrPs = c.prepareStatement(
+                    try (java.sql.PreparedStatement hrPs = c.prepareStatement(
                         "SELECT er_id, er_type, subject, " +
                         "COALESCE(severity,'—'), status, " +
                         "DATE_FORMAT(logged_date,'%Y-%m-%d'), " +
                         "COALESCE(action_taken,'—') " +
                         "FROM employee_relations WHERE emp_id=?" +
-                        statusWhere + " ORDER BY logged_date DESC, er_id DESC");
+                        statusWhere + " ORDER BY logged_date DESC, er_id DESC")) {
                     hrPs.setString(1, empId);
                     if (filterStatus) hrPs.setString(2, hrStatusFilter.getValue());
-                    java.sql.ResultSet rs = hrPs.executeQuery();
+                    try (java.sql.ResultSet rs = hrPs.executeQuery()) {
                     while (rs.next()) rows.add(new String[]{
                         String.valueOf(rs.getInt(1)), rs.getString(2),
                         rs.getString(3), rs.getString(4), rs.getString(5),
                         rs.getString(6), rs.getString(7)
                     });
-                }
+                }}}
             } catch (Exception ex) {
-                System.err.println("HR tab load error: " + ex.getMessage());
+                log.error("HR tab load error: " + ex.getMessage());
             }
             final java.util.List<String[]> fr = rows;
             Platform.runLater(() -> {
@@ -12722,18 +12725,18 @@ for (int i = 0; i < cols.length; i++) {
                 try (java.sql.Connection c =
                         MySQLDatabaseConnection.getInstance().getNewConnection()) {
                     if (c != null) {
-                        java.sql.PreparedStatement ps = c.prepareStatement(
+                        try (java.sql.PreparedStatement ps = c.prepareStatement(
                             "INSERT INTO employee_relations " +
                             "(emp_id, er_type, subject, severity, status, description, logged_by, logged_date) " +
-                            "VALUES (?,?,?,?,?,?,?,CURDATE())");
+                            "VALUES (?,?,?,?,?,?,?,CURDATE())")) {
                         ps.setString(1, empId);  ps.setString(2, type);
                         ps.setString(3, subject); ps.setString(4, sev);
                         ps.setString(5, "Open"); ps.setString(6, desc.isEmpty() ? null : desc);
                         ps.setString(7, empId);
                         ps.executeUpdate();
-                    }
+                    }}
                 } catch (Exception ex) {
-                    System.err.println("HR submit error: " + ex.getMessage());
+                    log.error("HR submit error: " + ex.getMessage());
                 }
                 Platform.runLater(() -> {
                     hrClearBtn.fire();
@@ -13587,7 +13590,7 @@ for (int i = 0; i < cols.length; i++) {
                 new Alert(Alert.AlertType.INFORMATION, "Employee record saved successfully.").showAndWait();
                 addEmployeeClear();
             }
-        } catch (Exception e) { System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());; }
+        } catch (Exception e) { log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());; }
     }
 
     /**
@@ -13725,43 +13728,19 @@ private String formatSupervisor(String firstName, String lastName) {
      * Helper method to get department ID from database - case insensitive with fallback
      */
     private int getDepartmentId(java.sql.Connection conn, String departmentName) throws java.sql.SQLException {
-        
-        String sql = "SELECT department_id, department_name FROM department WHERE department_name = ?";
-        java.sql.PreparedStatement pstmt = conn.prepareStatement(sql);
-        pstmt.setString(1, departmentName);
-        java.sql.ResultSet rs = pstmt.executeQuery();
-        if (rs.next()) {
-            int id = rs.getInt("department_id");
-            return id;
+        String[] queries = {
+            "SELECT department_id FROM department WHERE department_name = ?",
+            "SELECT department_id FROM department WHERE LOWER(department_name) = LOWER(?)",
+            "SELECT department_id FROM department WHERE department_name LIKE ?"
+        };
+        for (int i = 0; i < queries.length; i++) {
+            try (java.sql.PreparedStatement pstmt = conn.prepareStatement(queries[i])) {
+                pstmt.setString(1, i == 2 ? "%" + departmentName + "%" : departmentName);
+                try (java.sql.ResultSet rs = pstmt.executeQuery()) {
+                    if (rs.next()) return rs.getInt("department_id");
+                }
+            }
         }
-        
-        // Try case-insensitive match
-        sql = "SELECT department_id, department_name FROM department WHERE LOWER(department_name) = LOWER(?)";
-        pstmt = conn.prepareStatement(sql);
-        pstmt.setString(1, departmentName);
-        rs = pstmt.executeQuery();
-        if (rs.next()) {
-            int id = rs.getInt("department_id");
-            return id;
-        }
-        
-        // Try LIKE match
-        sql = "SELECT department_id, department_name FROM department WHERE department_name LIKE ?";
-        pstmt = conn.prepareStatement(sql);
-        pstmt.setString(1, "%" + departmentName + "%");
-        rs = pstmt.executeQuery();
-        if (rs.next()) {
-            int id = rs.getInt("department_id");
-            String actualName = rs.getString("department_name");
-            return id;
-        }
-        
-        java.sql.Statement stmt = conn.createStatement();
-        rs = stmt.executeQuery("SELECT department_id, department_name FROM department");
-        while (rs.next()) {
-            System.out.println("   ID: " + rs.getInt("department_id") + " = '" + rs.getString("department_name") + "'");
-        }
-        
         throw new IllegalArgumentException("Department not found: " + departmentName);
     }
     
@@ -13769,42 +13748,19 @@ private String formatSupervisor(String firstName, String lastName) {
      * Helper method to get position ID from database - case insensitive with fallback
      */
     private int getPositionId(java.sql.Connection conn, String positionName) throws java.sql.SQLException {
-        String sql = "SELECT position_id, position_name FROM job_position WHERE position_name = ?";
-        java.sql.PreparedStatement pstmt = conn.prepareStatement(sql);
-        pstmt.setString(1, positionName);
-        java.sql.ResultSet rs = pstmt.executeQuery();
-        if (rs.next()) {
-            int id = rs.getInt("position_id");
-            return id;
+        String[] queries = {
+            "SELECT position_id FROM job_position WHERE position_name = ?",
+            "SELECT position_id FROM job_position WHERE LOWER(position_name) = LOWER(?)",
+            "SELECT position_id FROM job_position WHERE position_name LIKE ?"
+        };
+        for (int i = 0; i < queries.length; i++) {
+            try (java.sql.PreparedStatement pstmt = conn.prepareStatement(queries[i])) {
+                pstmt.setString(1, i == 2 ? "%" + positionName + "%" : positionName);
+                try (java.sql.ResultSet rs = pstmt.executeQuery()) {
+                    if (rs.next()) return rs.getInt("position_id");
+                }
+            }
         }
-        
-        // Try case-insensitive match
-        sql = "SELECT position_id, position_name FROM job_position WHERE LOWER(position_name) = LOWER(?)";
-        pstmt = conn.prepareStatement(sql);
-        pstmt.setString(1, positionName);
-        rs = pstmt.executeQuery();
-        if (rs.next()) {
-            int id = rs.getInt("position_id");
-            return id;
-        }
-        
-        // Try LIKE match for partial matches
-        sql = "SELECT position_id, position_name FROM job_position WHERE position_name LIKE ?";
-        pstmt = conn.prepareStatement(sql);
-        pstmt.setString(1, "%" + positionName + "%");
-        rs = pstmt.executeQuery();
-        if (rs.next()) {
-            int id = rs.getInt("position_id");
-            String actualName = rs.getString("position_name");
-            return id;
-        }
-        
-        java.sql.Statement stmt = conn.createStatement();
-        rs = stmt.executeQuery("SELECT position_id, position_name FROM job_position");
-        while (rs.next()) {
-            System.out.println("   ID: " + rs.getInt("position_id") + " = '" + rs.getString("position_name") + "'");
-        }
-        
         throw new IllegalArgumentException("Position not found: " + positionName);
     }
     
@@ -13812,12 +13768,12 @@ private String formatSupervisor(String firstName, String lastName) {
      * Helper method to get status ID from database
      */
     private int getStatusId(java.sql.Connection conn, String statusName) throws java.sql.SQLException {
-        String sql = "SELECT status_id FROM employment_status WHERE status_name = ?";
-        java.sql.PreparedStatement pstmt = conn.prepareStatement(sql);
-        pstmt.setString(1, statusName);
-        java.sql.ResultSet rs = pstmt.executeQuery();
-        if (rs.next()) {
-            return rs.getInt("status_id");
+        try (java.sql.PreparedStatement pstmt = conn.prepareStatement(
+                "SELECT status_id FROM employment_status WHERE status_name = ?")) {
+            pstmt.setString(1, statusName);
+            try (java.sql.ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) return rs.getInt("status_id");
+            }
         }
         throw new IllegalArgumentException("Status not found: " + statusName);
     }
@@ -13826,14 +13782,10 @@ private String formatSupervisor(String firstName, String lastName) {
      * Helper method to auto-generate Employee ID (integer for auto-increment)
      */
     private int generateEmployeeId(java.sql.Connection conn) throws java.sql.SQLException {
-        String sql = "SELECT MAX(emp_id) as max_id FROM employee";
-        java.sql.Statement stmt = conn.createStatement();
-        java.sql.ResultSet rs = stmt.executeQuery(sql);
-        int nextId = 1;
-        if (rs.next()) {
-            nextId = rs.getInt("max_id") + 1;
+        try (java.sql.Statement stmt = conn.createStatement();
+             java.sql.ResultSet rs = stmt.executeQuery("SELECT MAX(emp_id) as max_id FROM employee")) {
+            return rs.next() ? rs.getInt("max_id") + 1 : 1;
         }
-        return nextId;
     }
     
     
@@ -14362,12 +14314,12 @@ private String formatSupervisor(String firstName, String lastName) {
                 saveBtn.setDisable(false);
                 generateBtn.setDisable(false);
                 
-                showAlert("Success", String.format("Payroll preview generated!\n\nEmployees: %d\nGross: ₱%,.2f\nDeductions: ₱%,.2f\nNet: ₱%,.2f\n\nReview and click 'Save to Database' to commit.", 
+                showAlert("Success", String.format("Payroll preview generated!%n%nEmployees: %d%nGross: ₱%,.2f%nDeductions: ₱%,.2f%nNet: ₱%,.2f%n%nReview and click 'Save to Database' to commit.", 
                     employeeData.size(), totalGross, totalDeduct, totalNet));
                 
             } catch (Exception ex) {
                 showAlert("Error", "Failed to generate payroll: " + ex.getMessage());
-                System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+                log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
                 generateBtn.setDisable(false);
             }
         });
@@ -14430,7 +14382,7 @@ private String formatSupervisor(String firstName, String lastName) {
                     }
                 } catch (Exception ex) {
                     showAlert("Error", "Failed to save payroll: " + ex.getMessage());
-                    System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+                    log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
                 }
             }
         });
@@ -14562,7 +14514,7 @@ private String formatSupervisor(String firstName, String lastName) {
         try {
             java.util.List<String> depts = com.motorph.payroll.service.DashboardDataService.getDepartmentNames();
             if (depts != null) deptBox.getItems().addAll(depts);
-        } catch (Exception ex) { /* ignore */ }
+        } catch (Exception ex) { log.error("[BaseDashboard] " + ex.getMessage()); }
         deptBox.setValue("All Departments"); deptBox.setPrefWidth(180);
         
         // Hide department filter for regular employees (context-based reporting)
@@ -14736,9 +14688,7 @@ private String formatSupervisor(String firstName, String lastName) {
                                 if (num > 0 && (cell.contains("E") || cell.contains("e") || num > 1e9)) {
                                     cell = String.format("%.0f", num);
                                 }
-                            } catch (NumberFormatException ex) {
-                                // Keep as is if not a number
-                            }
+                            } catch (NumberFormatException ex) { log.error("[BaseDashboard] " + ex.getMessage()); }
                         }
                         // Remove peso symbol for CSV compatibility
                         if (cell != null) {
@@ -15085,8 +15035,8 @@ private String formatSupervisor(String firstName, String lastName) {
             for (String[] r : rows) {
                 String period = (r[4] != null ? r[4] : "") + " to " + (r[5] != null ? r[5] : "");
                 double gross = 0, net = 0;
-                try { gross = Double.parseDouble(r[6]); } catch (Exception ignored) {}
-                try { net   = Double.parseDouble(r[7]); } catch (Exception ignored) {}
+                try { gross = Double.parseDouble(r[6]); } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
+                try { net   = Double.parseDouble(r[7]); } catch (Exception ignored) { log.error("[BaseDashboard] " + ignored.getMessage()); }
                 payrollData.add(new PayrollAdjustmentRecord(r[0], r[1], r[2], r[3], period, gross, net, r[8]));
             }
         });
@@ -15436,9 +15386,9 @@ private String formatSupervisor(String firstName, String lastName) {
                     "LEFT JOIN department d ON e.department_id=d.department_id " +
                     "WHERE YEAR(p.period_start_date)=? AND d.department_name IS NOT NULL " +
                     "GROUP BY d.department_name ORDER BY gross DESC";
-                java.sql.PreparedStatement ps = conn.prepareStatement(deptSql);
+                try (java.sql.PreparedStatement ps = conn.prepareStatement(deptSql)) {
                 ps.setInt(1, year);
-                java.sql.ResultSet rs = ps.executeQuery();
+                try (java.sql.ResultSet rs = ps.executeQuery()) {
 
                 java.util.List<String[]> deptRows = new java.util.ArrayList<>();
                 double totalGross = 0, totalNet = 0, totalBenefits = 0, totalDeductions = 0;
@@ -15503,7 +15453,7 @@ private String formatSupervisor(String firstName, String lastName) {
                     catTable.getItems().setAll(catRows);
                 });
 
-            } catch (Exception ex) {
+            }}} catch (Exception ex) {
                 javafx.application.Platform.runLater(() ->
                     showAlert("Error", "Could not load budget data: " + ex.getMessage()));
             }
@@ -15529,20 +15479,21 @@ private String formatSupervisor(String firstName, String lastName) {
 
     private void ensurePayslipApprovalColumns() {
         try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st5 = conn.createStatement();
+             java.sql.ResultSet rs = _st5.executeQuery(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS " +
-                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'employee_payslip' AND COLUMN_NAME = 'approval_status'");
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'employee_payslip' AND COLUMN_NAME = 'approval_status'")) {
             rs.next();
             if (rs.getInt(1) == 0) {
-                conn.createStatement().executeUpdate(
-                    "ALTER TABLE employee_payslip ADD COLUMN approval_status VARCHAR(20) DEFAULT 'Pending'");
-                conn.createStatement().executeUpdate(
-                    "ALTER TABLE employee_payslip ADD COLUMN approved_by VARCHAR(100)");
-                conn.createStatement().executeUpdate(
-                    "ALTER TABLE employee_payslip ADD COLUMN approval_date DATETIME");
+                try (java.sql.Statement _st12 = conn.createStatement()) { _st12.executeUpdate(
+                    "ALTER TABLE employee_payslip ADD COLUMN approval_status VARCHAR(20) DEFAULT 'Pending'"); }
+                try (java.sql.Statement _st13 = conn.createStatement()) { _st13.executeUpdate(
+                    "ALTER TABLE employee_payslip ADD COLUMN approved_by VARCHAR(100)"); }
+                try (java.sql.Statement _st14 = conn.createStatement()) { _st14.executeUpdate(
+                    "ALTER TABLE employee_payslip ADD COLUMN approval_date DATETIME"); }
             }
-        } catch (Exception e) {
-            System.err.println("[BaseDashboard] ensurePayslipApprovalColumns: " + e.getMessage());
+        }} catch (Exception e) {
+            log.error("[BaseDashboard] ensurePayslipApprovalColumns: " + e.getMessage());
         }
     }
 
@@ -15662,14 +15613,15 @@ private String formatSupervisor(String firstName, String lastName) {
     private java.util.List<String[]> loadPayslipsForApproval() {
         java.util.List<String[]> list = new java.util.ArrayList<>();
         try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st6 = conn.createStatement();
+             java.sql.ResultSet rs = _st6.executeQuery(
                 "SELECT ep.payslip_no, ep.emp_id, ep.employee_name, ep.employee_position, ep.department, " +
                 "CONCAT(DATE_FORMAT(ep.period_start_date,'%b %d'),' - ',DATE_FORMAT(ep.period_end_date,'%b %d, %Y')) AS period, " +
                 "ep.gross_income, ep.take_home_pay, ep.generated_by, " +
                 "COALESCE(ep.approval_status,'Pending') AS approval_status, " +
                 "ep.approved_by " +
                 "FROM employee_payslip ep " +
-                "ORDER BY ep.period_end_date DESC, ep.employee_name ASC");
+                "ORDER BY ep.period_end_date DESC, ep.employee_name ASC")) {
             while (rs.next()) {
                 list.add(new String[]{
                     rs.getString("payslip_no"),
@@ -15685,24 +15637,24 @@ private String formatSupervisor(String firstName, String lastName) {
                     rs.getString("approved_by") != null ? rs.getString("approved_by") : ""
                 });
             }
-        } catch (Exception e) {
-            System.err.println("[BaseDashboard] loadPayslipsForApproval: " + e.getMessage());
+        }} catch (Exception e) {
+            log.error("[BaseDashboard] loadPayslipsForApproval: " + e.getMessage());
         }
         return list;
     }
 
     private boolean applyPayslipApproval(String payslipNo, String empId, String status, String approver) {
         try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "UPDATE employee_payslip SET approval_status=?, approved_by=?, approval_date=NOW() " +
-                "WHERE payslip_no=? AND emp_id=?");
+                "WHERE payslip_no=? AND emp_id=?")) {
             ps.setString(1, status);
             ps.setString(2, approver);
             ps.setString(3, payslipNo);
             ps.setString(4, empId);
             return ps.executeUpdate() > 0;
-        } catch (Exception e) {
-            System.err.println("[BaseDashboard] applyPayslipApproval: " + e.getMessage());
+        }} catch (Exception e) {
+            log.error("[BaseDashboard] applyPayslipApproval: " + e.getMessage());
             showAlert("Error", "Could not update approval status: " + e.getMessage());
             return false;
         }
@@ -15712,7 +15664,7 @@ private String formatSupervisor(String firstName, String lastName) {
 
     private void ensureAccessRequestTable() {
         try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            conn.createStatement().executeUpdate(
+            try (java.sql.Statement _st15 = conn.createStatement()) { _st15.executeUpdate(
                 "CREATE TABLE IF NOT EXISTS it_access_request (" +
                 "  request_id    INT AUTO_INCREMENT PRIMARY KEY," +
                 "  emp_id        VARCHAR(20)  NOT NULL," +
@@ -15727,9 +15679,9 @@ private String formatSupervisor(String firstName, String lastName) {
                 "  reviewed_by   VARCHAR(100)," +
                 "  reviewed_at   DATETIME," +
                 "  review_remarks TEXT" +
-                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
         } catch (Exception e) {
-            System.err.println("[BaseDashboard] ensureAccessRequestTable: " + e.getMessage());
+            log.error("[BaseDashboard] ensureAccessRequestTable: " + e.getMessage());
         }
     }
 
@@ -15922,32 +15874,32 @@ private String formatSupervisor(String firstName, String lastName) {
 
     private String resolveEmployeeName(String empId) {
         try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
-                "SELECT CONCAT(first_name,' ',last_name) FROM employee WHERE emp_id=?");
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "SELECT CONCAT(first_name,' ',last_name) FROM employee WHERE emp_id=?")) {
             ps.setString(1, empId);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getString(1);
-        } catch (Exception e) { /* ignore */ }
+        }}} catch (Exception e) { /* ignore */ }
         return empId;
     }
 
     private String resolveEmployeeDept(String empId) {
         try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
-                "SELECT d.department_name FROM employee e JOIN department d ON e.department_id=d.department_id WHERE e.emp_id=?");
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "SELECT d.department_name FROM employee e JOIN department d ON e.department_id=d.department_id WHERE e.emp_id=?")) {
             ps.setString(1, empId);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getString(1);
-        } catch (Exception e) { /* ignore */ }
+        }}} catch (Exception e) { /* ignore */ }
         return "";
     }
 
     private boolean submitAccessRequest(String empId, String empName, String dept,
                                         String system, String level, String reason, String requestedBy) {
         try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO it_access_request (emp_id, employee_name, department, system_name, access_level, reason, requested_by) " +
-                "VALUES (?,?,?,?,?,?,?)");
+                "VALUES (?,?,?,?,?,?,?)")) {
             ps.setString(1, empId);
             ps.setString(2, empName);
             ps.setString(3, dept);
@@ -15956,8 +15908,8 @@ private String formatSupervisor(String firstName, String lastName) {
             ps.setString(6, reason);
             ps.setString(7, requestedBy);
             return ps.executeUpdate() > 0;
-        } catch (Exception e) {
-            System.err.println("[BaseDashboard] submitAccessRequest: " + e.getMessage());
+        }} catch (Exception e) {
+            log.error("[BaseDashboard] submitAccessRequest: " + e.getMessage());
             showAlert("Error", "Could not submit access request: " + e.getMessage());
             return false;
         }
@@ -15971,9 +15923,9 @@ private String formatSupervisor(String firstName, String lastName) {
                          "FROM it_access_request";
             if (!"All".equals(statusFilter)) sql += " WHERE status=?";
             sql += " ORDER BY requested_at DESC";
-            java.sql.PreparedStatement ps = conn.prepareStatement(sql);
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
             if (!"All".equals(statusFilter)) ps.setString(1, statusFilter);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 list.add(new String[]{
                     String.valueOf(rs.getInt("request_id")),
@@ -15989,23 +15941,23 @@ private String formatSupervisor(String firstName, String lastName) {
                     rs.getString("reviewed_by") != null ? rs.getString("reviewed_by") : ""
                 });
             }
-        } catch (Exception e) {
-            System.err.println("[BaseDashboard] loadAccessRequests: " + e.getMessage());
+        }}} catch (Exception e) {
+            log.error("[BaseDashboard] loadAccessRequests: " + e.getMessage());
         }
         return list;
     }
 
     private boolean applyAccessRequestDecision(String requestId, String status, String reviewer, String remarks) {
         try (java.sql.Connection conn = com.motorph.payroll.database.MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
-                "UPDATE it_access_request SET status=?, reviewed_by=?, reviewed_at=NOW(), review_remarks=? WHERE request_id=?");
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "UPDATE it_access_request SET status=?, reviewed_by=?, reviewed_at=NOW(), review_remarks=? WHERE request_id=?")) {
             ps.setString(1, status);
             ps.setString(2, reviewer);
             ps.setString(3, remarks);
             ps.setInt(4, Integer.parseInt(requestId));
             return ps.executeUpdate() > 0;
-        } catch (Exception e) {
-            System.err.println("[BaseDashboard] applyAccessRequestDecision: " + e.getMessage());
+        }} catch (Exception e) {
+            log.error("[BaseDashboard] applyAccessRequestDecision: " + e.getMessage());
             showAlert("Error", "Could not update request: " + e.getMessage());
             return false;
         }

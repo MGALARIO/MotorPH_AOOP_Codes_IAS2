@@ -17,6 +17,8 @@ import java.util.*;
  * Compiles .jrxml templates from resources, fills them with data, and exports to PDF.
  */
 public class ReportService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ReportService.class);
+
 
     private static final String REPORTS_PATH = "/reports/";
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("MMMM dd, yyyy");
@@ -35,12 +37,8 @@ public class ReportService {
             params.put("companyName",       "MotorPH");
 
             // Load logo from classpath
-            InputStream logoStream = getClass().getResourceAsStream("/images/motorph-logo.png");
-            if (logoStream != null) {
-                params.put("logoPath", getClass().getResource("/images/motorph-logo.png").toString());
-            } else {
-                params.put("logoPath", "");
-            }
+            java.net.URL logoUrl = getClass().getResource("/images/motorph-logo.png");
+            params.put("logoPath", logoUrl != null ? logoUrl.toString() : "");
 
             params.put("payslipNo",         str(payslipData, "payslipNo"));
             params.put("employeeName",      str(payslipData, "employeeName"));
@@ -87,8 +85,8 @@ public class ReportService {
 
             return exportPdf("payslip_report.jrxml", params, new JREmptyDataSource(), outputFile);
         } catch (Exception e) {
-            System.err.println("[ReportService] Error generating payslip PDF: " + e.getMessage());
-            e.printStackTrace();
+            log.error("[ReportService] Error generating payslip PDF: " + e.getMessage());
+            log.error("Unhandled exception", e);
             return false;
         }
     }
@@ -135,8 +133,8 @@ public class ReportService {
             JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(dataList);
             return exportPdf("attendance_report.jrxml", params, dataSource, outputFile);
         } catch (Exception e) {
-            System.err.println("Error generating attendance PDF: " + e.getMessage());
-            e.printStackTrace();
+            log.error("Error generating attendance PDF: " + e.getMessage());
+            log.error("Unhandled exception", e);
             return false;
         }
     }
@@ -181,8 +179,8 @@ public class ReportService {
             JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(payslipRows);
             return exportPdf("payroll_summary_report.jrxml", params, dataSource, outputFile);
         } catch (Exception e) {
-            System.err.println("Error generating payroll summary PDF: " + e.getMessage());
-            e.printStackTrace();
+            log.error("Error generating payroll summary PDF: " + e.getMessage());
+            log.error("Unhandled exception", e);
             return false;
         }
     }
@@ -237,8 +235,8 @@ public class ReportService {
             JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(rowData);
             return exportPdf("attendance_timecard.jrxml", params, dataSource, outputFile);
         } catch (Exception e) {
-            System.err.println("Error generating attendance timecard PDF: " + e.getMessage());
-            e.printStackTrace();
+            log.error("Error generating attendance timecard PDF: " + e.getMessage());
+            log.error("Unhandled exception", e);
             return false;
         }
     }
@@ -249,7 +247,7 @@ public class ReportService {
                                JRDataSource dataSource, File outputFile) throws Exception {
         InputStream is = getClass().getResourceAsStream(REPORTS_PATH + jrxmlFile);
         if (is == null) {
-            System.err.println("[ReportService] Report template not found: " + REPORTS_PATH + jrxmlFile);
+            log.error("[ReportService] Report template not found: " + REPORTS_PATH + jrxmlFile);
             return false;
         }
 

@@ -11,12 +11,10 @@ import javafx.print.PrinterJob;
 import javafx.scene.Scene;
 import com.motorph.payroll.util.UIUtils;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import javafx.scene.text.Text;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -34,6 +32,8 @@ import java.util.Map;
  * during construction.
  */
 public class PayslipView {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PayslipView.class);
+
     
     private final PayslipService payslipService = new PayslipServiceImpl();
     private String currentEmployeeId;
@@ -232,7 +232,7 @@ public class PayslipView {
                 logoView.setFitHeight(60);
                 logoView.setPreserveRatio(true);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { log.error("[PayslipView] " + ignored.getMessage()); }
 
         VBox companyInfo = new VBox(2);
         Label companyName = new Label("MotorPH");
@@ -588,7 +588,7 @@ public class PayslipView {
                 logoView.setFitHeight(45);
                 logoView.setPreserveRatio(true);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { log.error("[PayslipView] " + ignored.getMessage()); }
 
         VBox companyInfo = new VBox(1);
         Label companyName = new Label("MotorPH");

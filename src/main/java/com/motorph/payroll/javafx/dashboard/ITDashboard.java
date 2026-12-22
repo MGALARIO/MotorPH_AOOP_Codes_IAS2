@@ -16,6 +16,8 @@ import java.util.List;
  * from BaseDashboard.
  */
 public class ITDashboard extends BaseDashboard implements RoleDashboard {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ITDashboard.class);
+
 
     public ITDashboard(User user) {
         super(user);
@@ -92,7 +94,7 @@ public class ITDashboard extends BaseDashboard implements RoleDashboard {
             dashTimer.play();
             itDash.sceneProperty().addListener((obs, os, ns) -> { if (ns == null) dashTimer.stop(); });
         } catch (Exception ignored) {
-            System.err.println("ITDashboard: could not wire auto-refresh — " + ignored.getMessage());
+            log.error("ITDashboard: could not wire auto-refresh — " + ignored.getMessage());
         }
 
         return itDash;

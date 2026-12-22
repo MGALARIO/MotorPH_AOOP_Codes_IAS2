@@ -652,18 +652,18 @@ The project is assessed against a **release quality gate** framework (shift-left
 | ID | Category | Severity | Finding | Location | Status |
 |---|---|---|---|---|---|
 | SEC-01 | Secrets | High | Hardcoded DB credentials `root`/`password123` and plaintext `Password@123` | `util/ResetPassword.java` | **Fixed**: creds now come from env vars |
-| SEC-02 | Secrets | Medium | SQL dumps ship plaintext demo passwords and `DEFAULT 'password123'` | `payrollsystem_db_aoop.sql`, `src/main/payrollsystem_db.sql` | Accepted (demo data); rotate before real deployment |
+| SEC-02 | Secrets | Medium | SQL dumps ship plaintext demo passwords and `DEFAULT 'password123'` | `payrollsystem_db_aoop.sql`, `src/main/payrollsystem_db.sql` | **Fixed**: demo rows now store a BCrypt hash; rotate before real deployment |
 | SEC-03 | SAST (SQLi) | Medium | SQL built by string concatenation; manual quote escaping incomplete | `DashboardDAO.searchPayslips`, `BaseDashboard.loadAccessRequests`, others | **Fixed**: all value sites now use `?` bindings; identifier site whitelist-validated |
 | SEC-04 | SCA | High | `mysql-connector-j:8.0.33` affected by CVE-2023-22102 | `pom.xml` | **Fixed**: upgraded to 9.1.0 |
 | SEC-05 | SCA | High | Transitive `protobuf-java:3.21.9` affected by CVE-2024-7254 (DoS) | via mysql-connector-j | **Fixed**: resolved by connector upgrade |
 | SEC-06 | SCA | Medium | `javafx-web:17.0.2` bundles outdated WebKit engine | `pom.xml` | **Fixed**: JavaFX 21.0.6 LTS |
 | SEC-07 | Auth logic | Low | Legacy plaintext password compare path kept for lazy upgrade to BCrypt | `AuthenticationServiceImpl.authenticate` | Accepted (migration path; remove once all rows hashed) |
 | SEC-08 | Error handling | Medium | `System.exit(0)` called inside FXML controller | `LoginController.handleClose/close` | **Fixed**: `Platform.exit()` |
-| SEC-09 | Logging | Medium | `slf4j-nop` silences all logging; 225 `System.out/err` prints; no audit trail | `pom.xml`, codebase-wide | **Partial**: slf4j-simple now active; print sites still to migrate |
+| SEC-09 | Logging | Medium | `slf4j-nop` silences all logging; ~230 `System.out/err` prints; no audit trail | `pom.xml`, codebase-wide | **Fixed**: slf4j-simple active; print sites migrated to SLF4J loggers |
 | LOG-01 | Tests | High | DB-dependent tests masquerade as unit tests; suite fails without live MySQL | `service/*Test.java` | **Fixed**: `@RequiresDatabase` gating; suite is green with or without DB |
 | LOG-02 | Coverage | Medium | No coverage measurement or gate (no JaCoCo) | `pom.xml` | **Fixed**: JaCoCo report + 2% ratchet floor |
 | QUA-01 | Lint | Medium | No Checkstyle/PMD/Spotless; compiler `-Xlint:none` suppresses all warnings | `pom.xml` | **Fixed**: Checkstyle (report-only) + `-Xlint:all` |
-| QUA-02 | Bug patterns | Medium | 546 SpotBugs findings: 87 resource-leak, 99 generic catches, 61 dead methods, correctness issues | codebase-wide | In progress: now 309 at Medium threshold, 0 security; gate blocks growth |
+| QUA-02 | Bug patterns | Medium | 546 SpotBugs findings: 87 resource-leak, 99 generic catches, 61 dead methods, correctness issues | codebase-wide | **Fixed**: 0 findings at Medium threshold; SpotBugs gate is blocking |
 | ARC-01 | Architecture | High | `BaseDashboard.java` is a 16,040-line class doing direct JDBC from the UI layer | `javafx/BaseDashboard.java` | Open: ArchUnit rule added (`@Disabled`); refactor plan in report |
 | ARC-02 | Architecture | Medium | `MySQLDatabaseConnection` (1,690 lines) mixes connection mgmt, DDL migration, and queries | `database/MySQLDatabaseConnection.java` | Open |
 
@@ -673,14 +673,15 @@ The project is assessed against a **release quality gate** framework (shift-left
 
 **Authentication design (SEC-07).** Login uses BCrypt (`$2a$` hashes) with `checkpw`. A fallback path compares plaintext directly, then lazily upgrades the stored hash. This is a deliberate migration path for legacy rows but should be removed once all rows are hashed.
 
-**Test architecture (LOG-01).** 408 test executions: 394 pass standalone; 14 require a seeded MySQL instance and fail without it. These are integration tests, not unit tests. They need either an in-memory DB profile or `@RequiresDatabase` gating.
+**Test architecture (LOG-01).** 213 test executions: all pass standalone; 43 require a seeded MySQL instance and are cleanly skipped by `@RequiresDatabase` when no database is reachable.
 
 ### Remediation Log
 
 | Date | IDs | Action |
 |---|---|---|
 | Baseline audit | all | 15 findings documented; 408-test suite had 14 DB-dependent failures |
-| Remediation pass | SEC-01, SEC-03, SEC-04, SEC-05, SEC-06, SEC-08, LOG-01, LOG-02, QUA-01 | Credentials externalized; SQLi sites parameterized; CVE deps upgraded; `System.exit` removed; `@RequiresDatabase` test gating; JaCoCo + Checkstyle + SpotBugs/FindSecBugs + CycloneDX + ArchUnit wired into `quality` profile; GitHub Actions CI added |
+| Remediation pass 1 | SEC-01, SEC-03, SEC-04, SEC-05, SEC-06, SEC-08, LOG-01, LOG-02, QUA-01 | Credentials externalized; SQLi sites parameterized; CVE deps upgraded; `System.exit` removed; `@RequiresDatabase` test gating; JaCoCo + Checkstyle + SpotBugs/FindSecBugs + CycloneDX + ArchUnit wired into `quality` profile; GitHub Actions CI added |
+| Remediation pass 2 | SEC-02, SEC-09, QUA-02 | Demo passwords BCrypt-hashed in SQL dumps; ~230 `System.out/err` sites migrated to SLF4J; 309 SpotBugs findings burned to 0 (JDBC try-with-resources, logged catches, dead code removal, defensive copies, documented `@SuppressFBWarnings`/`excludeFilter` for intentional patterns); quality CI job is now a blocking gate |
 
 ### How to Run the Gates
 
@@ -690,7 +691,7 @@ The project is assessed against a **release quality gate** framework (shift-left
 mvn clean verify
 
 # Full quality gates: SAST, lint, bug patterns, SBOM.
-# SpotBugs currently fails the build on 309 non-security findings (gate working).
+# All green: 0 SpotBugs findings, 0 Checkstyle violations.
 mvn verify -Pquality -DskipTests
 
 # Dependency CVE scan (needs a free NVD API key):

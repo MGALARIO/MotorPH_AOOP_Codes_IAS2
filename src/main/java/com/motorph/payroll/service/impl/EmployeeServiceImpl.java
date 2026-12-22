@@ -22,6 +22,8 @@ import java.util.Map;
  * tracked separately rather than folded into {@code EmployeeDAO}.
  */
 public class EmployeeServiceImpl implements EmployeeService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(EmployeeServiceImpl.class);
+
 
     private final EmployeeDAO employeeDAO;
     private final IDatabaseConnection databaseConnection;
@@ -34,7 +36,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     public EmployeeServiceImpl() {
-        this(new MySQLDatabaseConnection());
+        this(MySQLDatabaseConnection.getInstance());
     }
 
     @Override
@@ -42,7 +44,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.getProfileData(employeeId);
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return null;
         }
     }
@@ -52,8 +54,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.commitProfileUpdate(employeeId);
         } catch (Exception e) {
-            System.err.println("Error updating employee profile: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error updating employee profile: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return false;
         }
     }
@@ -63,8 +65,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.search(searchTerm, department, position);
         } catch (Exception e) {
-            System.err.println("Error searching employees: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error searching employees: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -74,8 +76,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.findSupervisor(employeeId);
         } catch (Exception e) {
-            System.err.println("Error getting supervisor: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error getting supervisor: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return null;
         }
     }
@@ -85,8 +87,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.findAllDepartmentNames();
         } catch (Exception e) {
-            System.err.println("Error getting departments: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error getting departments: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -96,8 +98,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.findAllPositionNames();
         } catch (Exception e) {
-            System.err.println("Error getting positions: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error getting positions: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -107,8 +109,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.updateContactInfo(employeeId, phone, email);
         } catch (Exception e) {
-            System.err.println("Error updating contact info: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error updating contact info: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return false;
         }
     }
@@ -132,8 +134,8 @@ public class EmployeeServiceImpl implements EmployeeService {
             summary.put("periodEnd", endDate);
 
         } catch (Exception e) {
-            System.err.println("Error getting attendance summary: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error getting attendance summary: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
 
         return summary;
@@ -144,7 +146,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.existsById(employeeId);
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return false;
         }
     }
@@ -154,7 +156,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.getAllForManagement();
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -164,7 +166,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.deleteMultiple(empIds);
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return "Error: " + e.getMessage();
         }
     }
@@ -174,7 +176,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.saveNew(data);
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return -1;
         }
     }
@@ -193,7 +195,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.getFormDetails(empId);
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return new java.util.LinkedHashMap<>();
         }
     }
@@ -203,7 +205,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.generateNextId();
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return 10001;
         }
     }
@@ -213,7 +215,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.getSupervisors();
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -223,7 +225,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             return employeeDAO.getSupervisorsByDept(dept);
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return Collections.emptyList();
         }
     }

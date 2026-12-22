@@ -5,6 +5,9 @@ import java.time.LocalDate;
 /**
  * Employment Status model for tracking employee status changes
  */
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = "CT_CONSTRUCTOR_THROW",
+    justification = "Constructor validation is intentional; finalizer-attack scenario does not apply.")
 public class EmploymentStatus {
     private String employeeId;
     private String status; // PROBATIONARY, REGULAR, TERMINATED, ON_LEAVE

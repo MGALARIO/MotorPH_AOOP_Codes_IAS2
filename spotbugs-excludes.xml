@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs exclusions for MotorPH Payroll.
+  Each exclusion is a consciously accepted risk with justification.
+-->
+<FindBugsFilter>
+    <!-- Broad Exception catch is the deliberate fail-safe style of this codebase's
+         DAO/UI boundary layer: return a default value and log rather than
+         propagate. Narrowing to SQLException could let unchecked exceptions
+         escape to the JavaFX thread. -->
+    <Match>
+        <Bug pattern="REC_CATCH_EXCEPTION"/>
+    </Match>
+</FindBugsFilter>

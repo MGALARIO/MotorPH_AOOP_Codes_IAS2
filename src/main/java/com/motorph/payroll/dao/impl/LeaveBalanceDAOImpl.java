@@ -11,6 +11,8 @@ import java.sql.ResultSet;
 import java.util.Optional;
 
 public class LeaveBalanceDAOImpl implements LeaveBalanceDAO {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(LeaveBalanceDAOImpl.class);
+
 
     private final MySQLDatabaseConnection db;
 
@@ -44,7 +46,7 @@ public class LeaveBalanceDAOImpl implements LeaveBalanceDAO {
                 }
             }
         } catch (Exception e) {
-            System.err.println("Error getting leave balance: " + e.getMessage());
+            log.error("Error getting leave balance: " + e.getMessage());
         }
 
         return Optional.of(new LeaveBalance(employeeId, leaveType, year, leaveType.getDefaultDays()));

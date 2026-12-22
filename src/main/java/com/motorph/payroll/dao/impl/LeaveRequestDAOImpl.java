@@ -460,7 +460,9 @@ public class LeaveRequestDAOImpl implements LeaveRequestDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) return rs.getInt(1);
             }
-        } catch (SQLException ignored) {}
+        } catch (SQLException ignored) {
+            // Leave balance may not exist yet; default entitlement applies
+        }
         return 1;
     }
 }

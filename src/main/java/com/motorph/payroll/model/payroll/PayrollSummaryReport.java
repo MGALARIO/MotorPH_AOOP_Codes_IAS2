@@ -26,10 +26,15 @@ public class PayrollSummaryReport {
 
     public void setPeriodStart(LocalDate start) { this.periodStart = start; }
     public void setPeriodEnd(LocalDate end) { this.periodEnd = end; }
-    
+    public LocalDate getPeriodStart() { return periodStart; }
+    public LocalDate getPeriodEnd() { return periodEnd; }
+
     public void setReportPeriod(YearMonth period) { this.reportPeriod = period; }
+    public YearMonth getReportPeriod() { return reportPeriod; }
     public void setGeneratedAt(LocalDateTime time) { this.generatedAt = time; }
+    public LocalDateTime getGeneratedAt() { return generatedAt; }
     public void setGeneratedBy(String user) { this.generatedBy = user; }
+    public String getGeneratedBy() { return generatedBy; }
 
     public void setTotalEmployees(int count) { this.totalEmployees = count; }
     public int getTotalEmployees() { return totalEmployees; }
@@ -41,6 +46,7 @@ public class PayrollSummaryReport {
     public double getTotalNetPayroll() { return totalNetPayroll; }
     
     public void setTotalDeductions(double amount) { this.totalDeductions = amount; }
+    public double getTotalDeductions() { return totalDeductions; }
     
     // Missing methods that were referenced
     public void setTotalGrossPay(double amount) { this.totalGrossPayroll = amount; }

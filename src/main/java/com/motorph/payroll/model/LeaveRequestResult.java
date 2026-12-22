@@ -40,6 +40,9 @@ public class LeaveRequestResult {
 
     public boolean isSuccess() { return success; }
     public String getMessage() { return message; }
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+        value = "EI_EXPOSE_REP",
+        justification = "Result object intentionally exposes the request for caller use.")
     public LeaveRequest getLeaveRequest() { return leaveRequest; }
     public String getErrorCode() { return errorCode; }
     public boolean hasLeaveRequest() { return leaveRequest != null; }

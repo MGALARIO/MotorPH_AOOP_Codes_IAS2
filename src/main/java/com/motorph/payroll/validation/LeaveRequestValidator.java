@@ -50,11 +50,11 @@ public class LeaveRequestValidator {
         }
         
         public List<String> getErrors() {
-            return errors;
+            return java.util.Collections.unmodifiableList(errors);
         }
         
         public List<String> getWarnings() {
-            return warnings;
+            return java.util.Collections.unmodifiableList(warnings);
         }
         
         public String getErrorMessage() {

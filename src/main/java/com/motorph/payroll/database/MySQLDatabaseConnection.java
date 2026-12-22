@@ -18,6 +18,8 @@ import java.util.*;
  */
 
 public class MySQLDatabaseConnection implements IDatabaseConnection {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MySQLDatabaseConnection.class);
+
 
 
 
@@ -30,9 +32,9 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
         try (java.io.InputStream in = MySQLDatabaseConnection.class
                 .getClassLoader().getResourceAsStream("db.properties")) {
             if (in != null) props.load(in);
-            else System.err.println("[DB] db.properties not found on classpath. Copy db.properties.example to db.properties.");
+            else log.error("[DB] db.properties not found on classpath. Copy db.properties.example to db.properties.");
         } catch (java.io.IOException e) {
-            System.err.println("[DB] Failed to load db.properties: " + e.getMessage());
+            log.error("[DB] Failed to load db.properties: " + e.getMessage());
         }
         DB_URL      = props.getProperty("db.url",      "jdbc:mysql://localhost:3306/payrollsystem_db");
         DB_USER     = props.getProperty("db.user",     "root");
@@ -42,6 +44,8 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
 
     private Connection connection;
+
+    private MySQLDatabaseConnection() {}
 
 
 
@@ -73,7 +77,9 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
 
     @Override
-
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+        value = "EI_EXPOSE_REP",
+        justification = "Shared singleton connection is intentional; callers may close it and it is lazily reopened")
     public Connection getConnection() throws Exception {
 
         if (connection == null || connection.isClosed()) {
@@ -106,10 +112,10 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
             return DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
 
         } catch (ClassNotFoundException e) {
-            System.err.println("[DB] JDBC driver not found: " + e.getMessage());
+            log.error("[DB] JDBC driver not found: " + e.getMessage());
             return null;
         } catch (SQLException e) {
-            System.err.println("[DB] Connection failed (" + e.getErrorCode() + "): " + e.getMessage());
+            log.error("[DB] Connection failed (" + e.getErrorCode() + "): " + e.getMessage());
             return null;
         }
 
@@ -125,8 +131,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             if (connection != null) connection.close();
 
-        } catch (SQLException ignored) {
-        }
+        } catch (SQLException ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
     }
 
@@ -224,11 +229,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             return rs.next();
 
-        } catch (Exception ignored) {
-
-
-
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         return false;
 
@@ -270,9 +271,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             }
 
-        } catch (Exception ignored) {
-
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
         return payslips;
     }
 
@@ -300,8 +299,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
             if (rs.next()) {
                 return extractPayslipFromResultSet(rs);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
         return null;
     }
 
@@ -332,8 +330,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
             if (rs.next()) {
                 return extractPayslipFromResultSet(rs);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
         return null;
     }
 
@@ -374,11 +371,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             }
 
-        } catch (Exception ignored) {
-
-
-
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         return months;
 
@@ -466,10 +459,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             }
 
-        } catch (Exception ignored) {
-
-
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         return employeeData;
 
@@ -513,10 +503,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             }
 
-        } catch (Exception ignored) {
-
-
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         return transactions;
 
@@ -630,11 +617,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             stmt.close();
 
-        } catch (Exception ignored) {
-
-
-
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         return data;
 
@@ -660,11 +643,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             return rs.next();
 
-        } catch (Exception ignored) {
-
-
-
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         return false;
 
@@ -752,11 +731,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             return rowsAffected > 0;
 
-        } catch (Exception ignored) {
-
-
-
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         return false;
 
@@ -794,11 +769,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             }
 
-        } catch (Exception ignored) {
-
-
-
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         return 0; // No attendance records means no days worked
 
@@ -832,11 +803,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             }
 
-        } catch (Exception ignored) {
-
-
-
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         return 0.0;
 
@@ -870,11 +837,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             }
 
-        } catch (Exception ignored) {
-
-
-
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         return 0;
 
@@ -1115,7 +1078,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
                 "ALTER TABLE attendance_record MODIFY COLUMN time_out  time NULL"
             };
             for (String sql : makeNullable) {
-                try { stmt.execute(sql); } catch (Exception ignore) {}
+                try { stmt.execute(sql); } catch (Exception ignore) { log.error("[MySQLDatabaseConnection] " + ignore.getMessage()); }
             }
 
             // 2. Add computed/audit columns if absent
@@ -1139,8 +1102,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
                              "ADD CONSTRAINT uk_emp_date UNIQUE (emp_id, date)");
             }
 
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         // Seed sample attendance data for employee 10013; also removes any stray 11013 records
         seedSampleAttendanceDataFor10013();
@@ -1167,14 +1129,14 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
             // 1. Remove any stray records inserted for the wrong emp_id (11013)
             try {
                 stmt.executeUpdate("DELETE FROM attendance_record WHERE emp_id = 11013");
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
             // 1b. Remove the test seed that was mistakenly placed on today's date (2026-03-11).
             //     Leaving today empty lets the user actually clock in when they open attendance.
             try {
                 stmt.executeUpdate(
                     "DELETE FROM attendance_record WHERE emp_id = 10013 AND date = '2026-03-11'");
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
             // 2. Seed for 10013. INSERT IGNORE skips dates that already exist.
             //    Most recent entry is 2026-03-10 (yesterday) so today is always open for clock-in.
@@ -1210,8 +1172,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
                     stmt.executeUpdate(cols + row);
                 } catch (Exception ignore) { /* duplicate date, skip */ }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
     }
 
     /**
@@ -1224,7 +1185,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             // 1. sp_get_attendance_records - aggregate attendance report
             String spAttendance = "DROP PROCEDURE IF EXISTS sp_get_attendance_records";
-            try { stmt.execute(spAttendance); } catch (Exception ignore) {}
+            try { stmt.execute(spAttendance); } catch (Exception ignore) { log.error("[MySQLDatabaseConnection] " + ignore.getMessage()); }
             spAttendance =
                 "CREATE PROCEDURE sp_get_attendance_records()\n" +
                 "BEGIN\n" +
@@ -1245,7 +1206,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             // 2. sp_get_employee_timecard - individual employee timecard
             String spTimecard = "DROP PROCEDURE IF EXISTS sp_get_employee_timecard";
-            try { stmt.execute(spTimecard); } catch (Exception ignore) {}
+            try { stmt.execute(spTimecard); } catch (Exception ignore) { log.error("[MySQLDatabaseConnection] " + ignore.getMessage()); }
             spTimecard =
                 "CREATE PROCEDURE sp_get_employee_timecard(IN p_emp_id VARCHAR(20), IN p_start DATE, IN p_end DATE)\n" +
                 "BEGIN\n" +
@@ -1264,7 +1225,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             // 3. sp_get_payroll_summary_report - payroll summary with optional filters
             String spPayroll = "DROP PROCEDURE IF EXISTS sp_get_payroll_summary_report";
-            try { stmt.execute(spPayroll); } catch (Exception ignore) {}
+            try { stmt.execute(spPayroll); } catch (Exception ignore) { log.error("[MySQLDatabaseConnection] " + ignore.getMessage()); }
             spPayroll =
                 "CREATE PROCEDURE sp_get_payroll_summary_report(\n" +
                 "  IN p_start DATE, IN p_end DATE, IN p_dept_filter VARCHAR(100), IN p_emp_filter VARCHAR(20)\n" +
@@ -1292,7 +1253,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             // 4. sp_get_payslip_data - individual payslip by number and employee
             String spPayslip = "DROP PROCEDURE IF EXISTS sp_get_payslip_data";
-            try { stmt.execute(spPayslip); } catch (Exception ignore) {}
+            try { stmt.execute(spPayslip); } catch (Exception ignore) { log.error("[MySQLDatabaseConnection] " + ignore.getMessage()); }
             spPayslip =
                 "CREATE PROCEDURE sp_get_payslip_data(IN p_payslip_no VARCHAR(100), IN p_emp_id VARCHAR(20))\n" +
                 "BEGIN\n" +
@@ -1312,7 +1273,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
 
             // 5. sp_get_payslip_by_period - individual payslip by employee and date range
             String spPayslipPeriod = "DROP PROCEDURE IF EXISTS sp_get_payslip_by_period";
-            try { stmt.execute(spPayslipPeriod); } catch (Exception ignore) {}
+            try { stmt.execute(spPayslipPeriod); } catch (Exception ignore) { log.error("[MySQLDatabaseConnection] " + ignore.getMessage()); }
             spPayslipPeriod =
                 "CREATE PROCEDURE sp_get_payslip_by_period(IN p_emp_id VARCHAR(20), IN p_start DATE, IN p_end DATE)\n" +
                 "BEGIN\n" +
@@ -1331,7 +1292,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
             stmt.execute(spPayslipPeriod);
 
         } catch (Exception ex) {
-            System.err.println("[DB] Error creating report stored procedures: " + ex.getMessage());
+            log.error("[DB] Error creating report stored procedures: " + ex.getMessage());
         }
     }
 
@@ -1456,8 +1417,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
                 }
             }
             return records; // success: return full results
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
 
         // Stage 2 fallback: basic query without the newly added columns
         // (columns may not exist yet if ensureAttendanceUniqueConstraint hasn't run successfully)
@@ -1488,8 +1448,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
                     records.add(row);
                 }
             }
-        } catch (Exception basicEx) {
-        }
+        } catch (Exception basicEx) { log.error("[MySQLDatabaseConnection] " + basicEx.getMessage()); }
         return records;
     }
 
@@ -1580,8 +1539,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
                 holiday.put("isActive", rs.getBoolean("is_active"));
                 holidays.add(holiday);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
         
         return holidays;
     }
@@ -1618,8 +1576,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
                 holiday.put("isActive", rs.getBoolean("is_active"));
                 return holiday;
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
         
         return null;
     }
@@ -1679,8 +1636,7 @@ public class MySQLDatabaseConnection implements IDatabaseConnection {
                 record.put("holidayType", rs.getString("holiday_type"));
                 attendance.add(record);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { log.error("[MySQLDatabaseConnection] " + ignored.getMessage()); }
         
         return attendance;
     }

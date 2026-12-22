@@ -1,7 +1,6 @@
 package com.motorph.payroll.dao;
 
 import com.motorph.payroll.model.employee.Employee;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

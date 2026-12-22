@@ -15,7 +15,6 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.concurrent.Task;
 
 import java.net.URL;
 import java.time.LocalDate;
@@ -31,7 +30,12 @@ import java.util.Optional;
  * Controller for Payroll Management Module
  * Handles payroll generation, payslip creation, and reporting
  */
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = "EI_EXPOSE_REP2",
+    justification = "Controller intentionally stores the injected session user.")
 public class PayrollManagementController implements Initializable {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PayrollManagementController.class);
+
     
     @FXML private TabPane payrollTabPane;
     
@@ -158,8 +162,8 @@ public class PayrollManagementController implements Initializable {
             try {
                 handleGeneratePayroll();
             } catch (Exception ex) {
-                System.err.println("CRITICAL ERROR in Generate Payroll button handler: " + ex.getMessage());
-                System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+                log.error("CRITICAL ERROR in Generate Payroll button handler: " + ex.getMessage());
+                log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
                 showAlert("Critical Error", "Failed to generate payroll: " + ex.getMessage() + "\n\nPlease check the console for detailed error information.");
             }
         });
@@ -169,8 +173,8 @@ public class PayrollManagementController implements Initializable {
                 try {
                     handleCalculateSimulation();
                 } catch (Exception ex) {
-                    System.err.println("CRITICAL ERROR in Simulation Calculate handler: " + ex.getMessage());
-                    System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+                    log.error("CRITICAL ERROR in Simulation Calculate handler: " + ex.getMessage());
+                    log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
                     showAlert("Critical Error", "Failed to calculate simulation: " + ex.getMessage());
                 }
             });
@@ -200,8 +204,8 @@ public class PayrollManagementController implements Initializable {
                     savePayrollDirectly();
                 }
             } catch (Exception ex) {
-                System.err.println("CRITICAL ERROR in Save to Database button handler: " + ex.getMessage());
-                System.err.println("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
+                log.error("CRITICAL ERROR in Save to Database button handler: " + ex.getMessage());
+                log.error("Error in " + getClass().getSimpleName() + ": " + ex.getMessage());
                 showAlert("Critical Error", "Failed to save payroll: " + ex.getMessage());
                 saveToDatabaseButton.setDisable(false);
                 payrollProgressBar.setVisible(false);
@@ -471,8 +475,8 @@ public class PayrollManagementController implements Initializable {
             showAlert("Success", "Payroll preview completed! Please review the results before saving to database.");
 
         } catch (Exception e) {
-            System.err.println("ERROR in payroll generation: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("ERROR in payroll generation: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             
             payrollStatusTextArea.setText("Payroll Generation Failed!\n\n" + e.getMessage());
             payrollProgressBar.setVisible(false);
@@ -689,8 +693,8 @@ public class PayrollManagementController implements Initializable {
             payrollProgressBar.setVisible(false);
             
         } catch (Exception e) {
-            System.err.println("ERROR saving payroll: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("ERROR saving payroll: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             
             payrollStatusTextArea.setText("❌ PAYROLL SAVE FAILED!\n\n" + e.getMessage());
             saveToDatabaseButton.setDisable(false);
@@ -819,8 +823,8 @@ public class PayrollManagementController implements Initializable {
             }
 
         } catch (Exception e) {
-            System.err.println("Error creating payroll preview: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error creating payroll preview: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -829,7 +833,7 @@ public class PayrollManagementController implements Initializable {
 
         try {
             if (result.getPeriodStart() == null || result.getPeriodEnd() == null) {
-                System.err.println("ERROR: Period dates are null, cannot fetch payroll results");
+                log.error("ERROR: Period dates are null, cannot fetch payroll results");
                 return;
             }
             
@@ -854,8 +858,8 @@ public class PayrollManagementController implements Initializable {
             }
 
         } catch (Exception e) {
-            System.err.println("Error updating payroll results table: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error updating payroll results table: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             if (result.getProcessedEmployees() != null) {
                 for (String empId : result.getProcessedEmployees()) {
                     payrollResults.add(new PayrollResult(empId, "Success", 0.0));

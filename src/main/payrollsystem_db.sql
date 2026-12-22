@@ -1454,7 +1454,7 @@ DROP TABLE IF EXISTS `user_credentials`;
 CREATE TABLE `user_credentials` (
   `emp_id` varchar(20) NOT NULL,
   `emp_name` varchar(100) DEFAULT NULL,
-  `password` varchar(200) NOT NULL DEFAULT 'password123',
+  `password` varchar(200) NOT NULL DEFAULT '$2a$12$Fr/nPqAVV34l.ujS4PWnmOnosVk1M50KWBcISXp48KX3aBsI7C7Pe',
   `account_status` varchar(20) NOT NULL DEFAULT 'Active',
   `created_by` varchar(100) DEFAULT NULL,
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,

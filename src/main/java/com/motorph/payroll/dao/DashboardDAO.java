@@ -15,6 +15,7 @@ import com.motorph.payroll.service.impl.PhilippineDeductionCalculator;
  * lives in this explicitly DAO-named class instead.
  */
 public final class DashboardDAO {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DashboardDAO.class);
 
     private DashboardDAO() {}
 
@@ -26,17 +27,18 @@ public final class DashboardDAO {
     public static int getActualEmployeeCount() {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (conn == null) return 0;
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st1 = conn.createStatement();
+             java.sql.ResultSet rs = _st1.executeQuery(
                 "SELECT COUNT(*) FROM employee e " +
                 "LEFT JOIN employment_status es ON e.status_id = es.status_id " +
                 "WHERE LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%terminat%' " +
                 "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%resign%' " +
                 "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%separat%' " +
                 "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%retire%' " +
-                "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%dismiss%'");
+                "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%dismiss%'")) {
             if (rs.next()) return rs.getInt(1);
-        } catch (Exception ex) {
-            System.err.println("Error getting employee count: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error getting employee count: " + ex.getMessage());
         }
         return 0;
     }
@@ -48,7 +50,7 @@ public final class DashboardDAO {
         try {
             return (int) LeaveManagementService.getInstance().getEmployeesOnLeaveToday();
         } catch (Exception ex) {
-            System.err.println("Error getting leave count: " + ex.getMessage());
+            log.error("Error getting leave count: " + ex.getMessage());
             return 0;
         }
     }
@@ -59,15 +61,16 @@ public final class DashboardDAO {
     public static double[] getMonthlyPayrollStats() {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (conn == null) return new double[]{0, 0, 0};
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st2 = conn.createStatement();
+             java.sql.ResultSet rs = _st2.executeQuery(
                 "SELECT COALESCE(SUM(p.gross_income),0) AS gross, " +
                 "COALESCE(SUM(COALESCE(p.social_security_system,0)+COALESCE(p.philhealth,0)+COALESCE(p.pag_ibig,0)+COALESCE(p.withholding_tax,0)),0) AS deductions, " +
                 "COALESCE(SUM(p.gross_income - (COALESCE(p.social_security_system,0)+COALESCE(p.philhealth,0)+COALESCE(p.pag_ibig,0)+COALESCE(p.withholding_tax,0))),0) AS net " +
                 "FROM employee_payslip p " +
-                "WHERE MONTH(p.period_start_date)=MONTH(CURDATE()) AND YEAR(p.period_start_date)=YEAR(CURDATE())");
+                "WHERE MONTH(p.period_start_date)=MONTH(CURDATE()) AND YEAR(p.period_start_date)=YEAR(CURDATE())")) {
             if (rs.next()) return new double[]{ rs.getDouble(1), rs.getDouble(2), rs.getDouble(3) };
-        } catch (Exception ignored) {
-            System.err.println("Ignored exception: " + ignored.getMessage());
+        }} catch (Exception ignored) {
+            log.error("Ignored exception: " + ignored.getMessage());
         }
         return new double[]{0, 0, 0};
     }
@@ -79,13 +82,14 @@ public final class DashboardDAO {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (conn == null) return new int[]{0, 0, 0};
             ensureItTicketTable(conn);
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st3 = conn.createStatement();
+             java.sql.ResultSet rs = _st3.executeQuery(
                 "SELECT SUM(status='Open') AS open_c, SUM(status='In Progress') AS inprog_c," +
                 " SUM((status='Resolved' OR status='Closed') AND DATE(COALESCE(resolved_at,updated_at))=CURDATE()) AS today_c" +
-                " FROM it_ticket");
+                " FROM it_ticket")) {
             if (rs.next()) return new int[]{ rs.getInt(1), rs.getInt(2), rs.getInt(3) };
-        } catch (Exception ignored) {
-            System.err.println("Ignored exception: " + ignored.getMessage());
+        }} catch (Exception ignored) {
+            log.error("Ignored exception: " + ignored.getMessage());
         }
         return new int[]{0, 0, 0};
     }
@@ -94,7 +98,7 @@ public final class DashboardDAO {
      * Ensures the it_ticket table and required columns exist.
      */
     public static void ensureItTicketTable(java.sql.Connection conn) throws Exception {
-        conn.createStatement().executeUpdate(
+        try (java.sql.Statement _st26 = conn.createStatement()) { _st26.executeUpdate(
             "CREATE TABLE IF NOT EXISTS it_ticket (" +
             "  ticket_id    INT AUTO_INCREMENT PRIMARY KEY," +
             "  ticket_no    VARCHAR(30)  NOT NULL UNIQUE," +
@@ -109,10 +113,10 @@ public final class DashboardDAO {
             "  created_at   DATETIME DEFAULT CURRENT_TIMESTAMP," +
             "  updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP," +
             "  resolved_at  DATETIME" +
-            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        try { conn.createStatement().executeUpdate(
-            "ALTER TABLE it_ticket ADD COLUMN ticket_scope VARCHAR(20) NOT NULL DEFAULT 'Individual'");
-        } catch (Exception ignored) {}
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
+        try { try (java.sql.Statement _st27 = conn.createStatement()) { _st27.executeUpdate(
+            "ALTER TABLE it_ticket ADD COLUMN ticket_scope VARCHAR(20) NOT NULL DEFAULT 'Individual'"); }
+        } catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
     }
 
     /**
@@ -121,10 +125,11 @@ public final class DashboardDAO {
     public static int getDepartmentCount() {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (conn == null) return 0;
-            java.sql.ResultSet rs = conn.createStatement().executeQuery("SELECT COUNT(*) FROM department");
+            try (java.sql.Statement _st4 = conn.createStatement();
+             java.sql.ResultSet rs = _st4.executeQuery("SELECT COUNT(*) FROM department")) {
             if (rs.next()) return rs.getInt(1);
-        } catch (Exception ignored) {
-            System.err.println("Ignored exception: " + ignored.getMessage());
+        }} catch (Exception ignored) {
+            log.error("Ignored exception: " + ignored.getMessage());
         }
         return 0;
     }
@@ -136,12 +141,13 @@ public final class DashboardDAO {
         java.util.List<String> depts = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (conn == null) return depts;
-            java.sql.ResultSet rs = conn.createStatement().executeQuery("SELECT department_name FROM department ORDER BY department_name");
+            try (java.sql.Statement _st5 = conn.createStatement();
+             java.sql.ResultSet rs = _st5.executeQuery("SELECT department_name FROM department ORDER BY department_name")) {
             while (rs.next()) {
                 depts.add(rs.getString("department_name"));
             }
-        } catch (Exception ignored) {
-            System.err.println("Ignored exception: " + ignored.getMessage());
+        }} catch (Exception ignored) {
+            log.error("Ignored exception: " + ignored.getMessage());
         }
         return depts;
     }
@@ -186,11 +192,11 @@ public final class DashboardDAO {
             */
 
             // Call stored procedure - returns employee info + attendance records
-            java.sql.CallableStatement cs = conn.prepareCall("{CALL sp_get_employee_timecard(?, ?, ?)}");
+            try (java.sql.CallableStatement cs = conn.prepareCall("{CALL sp_get_employee_timecard(?, ?, ?)}")) {
             cs.setString(1, empId);
             cs.setDate(2, java.sql.Date.valueOf(start));
             cs.setDate(3, java.sql.Date.valueOf(end));
-            java.sql.ResultSet rs = cs.executeQuery();
+            try (java.sql.ResultSet rs = cs.executeQuery()) {
 
             // Extract employee info from first row
             String employeeName = null;
@@ -280,8 +286,8 @@ public final class DashboardDAO {
                 }
                 current = current.plusDays(1);
             }
-        } catch (Exception ex) {
-            System.err.println("Error loading employee timecard: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading employee timecard: " + ex.getMessage());
         }
         return rows;
     }
@@ -292,11 +298,12 @@ public final class DashboardDAO {
     public static int getEmployeesPresentToday() {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (conn == null) return 0;
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
-                "SELECT COUNT(DISTINCT emp_id) FROM attendance_record WHERE date = CURDATE()");
+            try (java.sql.Statement _st6 = conn.createStatement();
+             java.sql.ResultSet rs = _st6.executeQuery(
+                "SELECT COUNT(DISTINCT emp_id) FROM attendance_record WHERE date = CURDATE()")) {
             if (rs.next()) return rs.getInt(1);
-        } catch (Exception ignored) {
-            System.err.println("Ignored exception: " + ignored.getMessage());
+        }} catch (Exception ignored) {
+            log.error("Ignored exception: " + ignored.getMessage());
         }
         return 0;
     }
@@ -307,11 +314,12 @@ public final class DashboardDAO {
     public static int getEmployeesLateToday() {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (conn == null) return 0;
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
-                "SELECT COUNT(DISTINCT emp_id) FROM attendance_record WHERE date = CURDATE() AND late_minutes > 0");
+            try (java.sql.Statement _st7 = conn.createStatement();
+             java.sql.ResultSet rs = _st7.executeQuery(
+                "SELECT COUNT(DISTINCT emp_id) FROM attendance_record WHERE date = CURDATE() AND late_minutes > 0")) {
             if (rs.next()) return rs.getInt(1);
-        } catch (Exception ignored) {
-            System.err.println("Ignored exception: " + ignored.getMessage());
+        }} catch (Exception ignored) {
+            log.error("Ignored exception: " + ignored.getMessage());
         }
         return 0;
     }
@@ -322,11 +330,12 @@ public final class DashboardDAO {
     public static int getPendingLeaveCount() {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (conn == null) return 0;
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
-                "SELECT COUNT(*) FROM leave_request WHERE status = 'Pending'");
+            try (java.sql.Statement _st8 = conn.createStatement();
+             java.sql.ResultSet rs = _st8.executeQuery(
+                "SELECT COUNT(*) FROM leave_request WHERE status = 'Pending'")) {
             if (rs.next()) return rs.getInt(1);
-        } catch (Exception ignored) {
-            System.err.println("Ignored exception: " + ignored.getMessage());
+        }} catch (Exception ignored) {
+            log.error("Ignored exception: " + ignored.getMessage());
         }
         return 0;
     }
@@ -339,34 +348,39 @@ public final class DashboardDAO {
         int[] result = new int[5];
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (conn == null) return result;
-            java.sql.ResultSet r1 = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st9 = conn.createStatement();
+             java.sql.ResultSet r1 = _st9.executeQuery(
                 "SELECT COUNT(*) FROM employee e " +
                 "LEFT JOIN employment_status es ON e.status_id = es.status_id " +
                 "WHERE LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%terminat%' " +
                 "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%resign%' " +
                 "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%separat%' " +
                 "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%retire%' " +
-                "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%dismiss%'");
+                "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%dismiss%'")) {
             if (r1.next()) result[0] = r1.getInt(1);
 
-            java.sql.ResultSet r2 = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st10 = conn.createStatement();
+             java.sql.ResultSet r2 = _st10.executeQuery(
                 "SELECT COUNT(*) FROM leave_request " +
-                "WHERE status='Approved' AND start_date<=CURDATE() AND end_date>=CURDATE()");
+                "WHERE status='Approved' AND start_date<=CURDATE() AND end_date>=CURDATE()")) {
             if (r2.next()) result[1] = r2.getInt(1);
 
-            java.sql.ResultSet r3 = conn.createStatement().executeQuery(
-                "SELECT COUNT(DISTINCT emp_id) FROM attendance_record WHERE date=CURDATE()");
+            try (java.sql.Statement _st11 = conn.createStatement();
+             java.sql.ResultSet r3 = _st11.executeQuery(
+                "SELECT COUNT(DISTINCT emp_id) FROM attendance_record WHERE date=CURDATE()")) {
             if (r3.next()) result[2] = r3.getInt(1);
 
-            java.sql.ResultSet r4 = conn.createStatement().executeQuery(
-                "SELECT COUNT(DISTINCT emp_id) FROM attendance_record WHERE date=CURDATE() AND late_minutes>0");
+            try (java.sql.Statement _st12 = conn.createStatement();
+             java.sql.ResultSet r4 = _st12.executeQuery(
+                "SELECT COUNT(DISTINCT emp_id) FROM attendance_record WHERE date=CURDATE() AND late_minutes>0")) {
             if (r4.next()) result[3] = r4.getInt(1);
 
-            java.sql.ResultSet r5 = conn.createStatement().executeQuery(
-                "SELECT COUNT(*) FROM leave_request WHERE status='Pending'");
+            try (java.sql.Statement _st13 = conn.createStatement();
+             java.sql.ResultSet r5 = _st13.executeQuery(
+                "SELECT COUNT(*) FROM leave_request WHERE status='Pending'")) {
             if (r5.next()) result[4] = r5.getInt(1);
-        } catch (Exception e) {
-            System.err.println("[DashboardDataService] getBatchedHRStats: " + e.getMessage());
+        }}}}}} catch (Exception e) {
+            log.error("[DashboardDataService] getBatchedHRStats: " + e.getMessage());
         }
         return result;
     }
@@ -380,33 +394,37 @@ public final class DashboardDAO {
         int[] result = new int[4];
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (conn == null) return result;
-            java.sql.ResultSet r1 = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st14 = conn.createStatement();
+             java.sql.ResultSet r1 = _st14.executeQuery(
                 "SELECT COUNT(*) FROM employee e " +
                 "LEFT JOIN employment_status es ON e.status_id = es.status_id " +
                 "WHERE LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%terminat%' " +
                 "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%resign%' " +
                 "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%separat%' " +
                 "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%retire%' " +
-                "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%dismiss%'");
+                "  AND LOWER(COALESCE(es.status_name,'active')) NOT LIKE '%dismiss%'")) {
             if (r1.next()) result[0] = r1.getInt(1);
 
-            java.sql.ResultSet r2 = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st15 = conn.createStatement();
+             java.sql.ResultSet r2 = _st15.executeQuery(
                 "SELECT COUNT(*) FROM leave_request " +
-                "WHERE status='Approved' AND start_date<=CURDATE() AND end_date>=CURDATE()");
+                "WHERE status='Approved' AND start_date<=CURDATE() AND end_date>=CURDATE()")) {
             if (r2.next()) result[1] = r2.getInt(1);
 
             try {
                 ensureItTicketTable(conn);
-                java.sql.ResultSet r3 = conn.createStatement().executeQuery(
-                    "SELECT COALESCE(SUM(status='Open'),0) FROM it_ticket");
+                try (java.sql.Statement _st16 = conn.createStatement();
+             java.sql.ResultSet r3 = _st16.executeQuery(
+                    "SELECT COALESCE(SUM(status='Open'),0) FROM it_ticket")) {
                 if (r3.next()) result[2] = r3.getInt(1);
-            } catch (Exception ignored) {}
+            }} catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
 
-            java.sql.ResultSet r4 = conn.createStatement().executeQuery(
-                "SELECT COUNT(*) FROM department");
+            try (java.sql.Statement _st17 = conn.createStatement();
+             java.sql.ResultSet r4 = _st17.executeQuery(
+                "SELECT COUNT(*) FROM department")) {
             if (r4.next()) result[3] = r4.getInt(1);
-        } catch (Exception e) {
-            System.err.println("[DashboardDataService] getBatchedAdminStats: " + e.getMessage());
+        }}}} catch (Exception e) {
+            log.error("[DashboardDataService] getBatchedAdminStats: " + e.getMessage());
         }
         return result;
     }
@@ -415,7 +433,7 @@ public final class DashboardDAO {
      * Ensures the leave_request table exists with all required columns.
      */
     public static void ensureLeaveRequestSchema(java.sql.Connection conn) throws Exception {
-        conn.createStatement().executeUpdate(
+        try (java.sql.Statement _st28 = conn.createStatement()) { _st28.executeUpdate(
             "CREATE TABLE IF NOT EXISTS leave_request (" +
             "  request_id INT AUTO_INCREMENT PRIMARY KEY, emp_id INT NOT NULL," +
             "  leave_type_id INT NOT NULL," +
@@ -423,7 +441,7 @@ public final class DashboardDAO {
             "  days_requested INT NOT NULL, reason TEXT, attachment VARCHAR(500)," +
             "  status ENUM('Sent','Received','Approved','Rejected','Cancelled') NOT NULL DEFAULT 'Sent'," +
             "  submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP," +
-            "  reviewed_at DATETIME, reviewed_by VARCHAR(100)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            "  reviewed_at DATETIME, reviewed_by VARCHAR(100)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
     }
     
 
@@ -432,29 +450,29 @@ public final class DashboardDAO {
      */
     public static void logAuditEntry(java.sql.Connection conn, String empId, String empName, String action) throws Exception {
         ensureSystemAuditLogTable(conn);
-        java.sql.PreparedStatement ps = conn.prepareStatement(
-            "INSERT INTO system_audit_log (emp_id, action) VALUES (?, ?)");
+        try (java.sql.PreparedStatement ps = conn.prepareStatement(
+            "INSERT INTO system_audit_log (emp_id, action) VALUES (?, ?)")) {
         ps.setString(1, empId);
         ps.setString(2, action);
         ps.executeUpdate();
-    }
+    }}
 
     /**
      * Inserts one row into leave_audit_log after a status change (best-effort).
      */
     public static void logLeaveAuditEntry(int requestId, String performedBy, String oldStatus, String newStatus) {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO leave_audit_log (request_id, action, performed_by, old_status, new_status, notes) " +
-                "VALUES (?, ?, ?, ?, ?, 'Employee cancelled leave request')");
+                "VALUES (?, ?, ?, ?, ?, 'Employee cancelled leave request')")) {
             ps.setInt(1, requestId);
             ps.setString(2, newStatus.toUpperCase());
             ps.setString(3, performedBy);
             ps.setString(4, oldStatus);
             ps.setString(5, newStatus);
             ps.executeUpdate();
-        } catch (Exception ignored) {
-            System.err.println("Ignored exception: " + ignored.getMessage());
+        }} catch (Exception ignored) {
+            log.error("Ignored exception: " + ignored.getMessage());
         }
     }
 
@@ -466,12 +484,12 @@ public final class DashboardDAO {
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             ensureLeaveRequestSchema(conn);
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "SELECT request_id,leave_type,start_date,end_date,days_requested,reason," +
                 "IFNULL(attachment,'\u2014') AS attachment,status,submitted_at " +
-                "FROM leave_request WHERE emp_id=? ORDER BY submitted_at DESC");
+                "FROM leave_request WHERE emp_id=? ORDER BY submitted_at DESC")) {
             ps.setInt(1, Integer.parseInt(empId));
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 rows.add(new String[]{
                     String.valueOf(rs.getInt("request_id")),
@@ -485,8 +503,8 @@ public final class DashboardDAO {
                     String.valueOf(rs.getTimestamp("submitted_at"))
                 });
             }
-        } catch (Exception ex) {
-            System.err.println("Error loading leave history: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading leave history: " + ex.getMessage());
         }
         return rows;
     }
@@ -496,10 +514,10 @@ public final class DashboardDAO {
      */
     public static String[] getLatestLeaveStatus(String empId) {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
-                "SELECT status FROM leave_request WHERE emp_id=? ORDER BY submitted_at DESC LIMIT 1");
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "SELECT status FROM leave_request WHERE emp_id=? ORDER BY submitted_at DESC LIMIT 1")) {
             ps.setInt(1, Integer.parseInt(empId));
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 switch (rs.getString("status")) {
                     case "Sent":      return new String[]{"Sent",      "#64748b"};
@@ -507,9 +525,10 @@ public final class DashboardDAO {
                     case "Approved":  return new String[]{"Approved",  "#16a34a"};
                     case "Rejected":  return new String[]{"Rejected",  "#dc2626"};
                     case "Cancelled": return new String[]{"Cancelled", "#6b7280"};
+                    default: break;
                 }
             }
-        } catch (Exception ignored) {}
+        }}} catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
         return new String[]{"No Request", "#94a3b8"};
     }
 
@@ -519,11 +538,12 @@ public final class DashboardDAO {
     public static java.util.List<String> getDepartmentList() {
         java.util.List<String> depts = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
-                "SELECT DISTINCT department_name FROM department ORDER BY department_name");
+            try (java.sql.Statement _st18 = conn.createStatement();
+             java.sql.ResultSet rs = _st18.executeQuery(
+                "SELECT DISTINCT department_name FROM department ORDER BY department_name")) {
             while (rs.next()) depts.add(rs.getString("department_name"));
-        } catch (Exception ex) {
-            System.err.println("Error loading departments: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error loading departments: " + ex.getMessage());
         }
         return depts;
     }
@@ -552,8 +572,8 @@ public final class DashboardDAO {
                 "ORDER BY a.date DESC, e.last_name");
             */
             // Call stored procedure
-            java.sql.CallableStatement cs = conn.prepareCall("{CALL sp_get_attendance_records()}");
-            java.sql.ResultSet rs = cs.executeQuery();
+            try (java.sql.CallableStatement cs = conn.prepareCall("{CALL sp_get_attendance_records()}");
+             java.sql.ResultSet rs = cs.executeQuery()) {
             while (rs.next()) {
                 rows.add(new String[]{
                     String.valueOf(rs.getInt("emp_id")),
@@ -567,8 +587,8 @@ public final class DashboardDAO {
                     rs.getString("status")
                 });
             }
-        } catch (Exception ex) {
-            System.err.println("Error loading attendance: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error loading attendance: " + ex.getMessage());
         }
         return rows;
     }
@@ -582,10 +602,10 @@ public final class DashboardDAO {
     public static java.util.List<String[]> getAllLeaveRequests(String filter) {
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            try { conn.createStatement().executeUpdate(
+            try { try (java.sql.Statement _st29 = conn.createStatement()) { _st29.executeUpdate(
                 "ALTER TABLE leave_request MODIFY COLUMN status " +
-                "ENUM('Sent','Received','Approved','Rejected','Cancelled') NOT NULL DEFAULT 'Sent'");
-            } catch (Exception ignored) {}
+                "ENUM('Sent','Received','Approved','Rejected','Cancelled') NOT NULL DEFAULT 'Sent'"); }
+            } catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
             String base =
                 "SELECT lr.emp_id, CONCAT(e.first_name,' ',e.last_name) AS emp_name, " +
                 "lt.leave_name AS leave_type, lr.start_date, lr.end_date, " +
@@ -599,9 +619,9 @@ public final class DashboardDAO {
             String sql = "All".equals(filter)
                 ? base + " ORDER BY lr.submitted_at DESC"
                 : base + " WHERE lr.status=? ORDER BY lr.submitted_at DESC";
-            java.sql.PreparedStatement ps = conn.prepareStatement(sql);
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
             if (!"All".equals(filter)) ps.setString(1, filter);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 String reqId = String.valueOf(rs.getInt("request_id"));
                 String empName = rs.getString("emp_name") != null ? rs.getString("emp_name") : "Unknown";
@@ -622,8 +642,8 @@ public final class DashboardDAO {
                     reqId
                 });
             }
-        } catch (Exception ex) {
-            System.err.println("Error loading leave requests: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading leave requests: " + ex.getMessage());
         }
         return rows;
     }
@@ -638,8 +658,8 @@ public final class DashboardDAO {
      */
     public static boolean updateLeaveStatuses(java.util.List<String[]> actionable, String newStatus, String reviewedBy) {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
-                "UPDATE leave_request SET status=?, reviewed_at=NOW(), reviewed_by=? WHERE request_id=? AND status != 'Cancelled'");
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "UPDATE leave_request SET status=?, reviewed_at=NOW(), reviewed_by=? WHERE request_id=? AND status != 'Cancelled'")) {
             for (String[] row : actionable) {
                 ps.setString(1, newStatus);
                 ps.setString(2, reviewedBy);
@@ -648,11 +668,11 @@ public final class DashboardDAO {
             }
             ps.executeBatch();
             if ("Approved".equals(newStatus)) {
-                java.sql.PreparedStatement deductPs = conn.prepareStatement(
+                try (java.sql.PreparedStatement deductPs = conn.prepareStatement(
                     "UPDATE employee_leave_balances elb " +
                     "JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id " +
                     "SET elb.days_used = elb.days_used + ?, elb.updated_at = NOW() " +
-                    "WHERE elb.emp_id = ? AND lt.leave_code = ? AND elb.year_allocated = YEAR(CURDATE())");
+                    "WHERE elb.emp_id = ? AND lt.leave_code = ? AND elb.year_allocated = YEAR(CURDATE())")) {
                 for (String[] row : actionable) {
                     String leaveType = row[2];
                     String leaveCode = null;
@@ -667,14 +687,14 @@ public final class DashboardDAO {
                     }
                 }
                 deductPs.executeBatch();
-            }
+            }}
             // If rejecting a previously-Approved leave, restore the deducted days back to the balance
             if ("Rejected".equals(newStatus)) {
-                java.sql.PreparedStatement restorePs = conn.prepareStatement(
+                try (java.sql.PreparedStatement restorePs = conn.prepareStatement(
                     "UPDATE employee_leave_balances elb " +
                     "JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id " +
                     "SET elb.days_used = GREATEST(0, elb.days_used - ?), elb.updated_at = NOW() " +
-                    "WHERE elb.emp_id = ? AND lt.leave_code = ? AND elb.year_allocated = YEAR(CURDATE())");
+                    "WHERE elb.emp_id = ? AND lt.leave_code = ? AND elb.year_allocated = YEAR(CURDATE())")) {
                 for (String[] row : actionable) {
                     if (!"Approved".equals(row[12])) continue; // only refund if it was previously Approved
                     String leaveType = row[2];
@@ -690,10 +710,10 @@ public final class DashboardDAO {
                     }
                 }
                 restorePs.executeBatch();
-            }
+            }}
             return true;
-        } catch (Exception ex) {
-            System.err.println("Error updating leave statuses: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error updating leave statuses: " + ex.getMessage());
             return false;
         }
     }
@@ -707,7 +727,7 @@ public final class DashboardDAO {
     public static java.util.List<String[]> getAllEmployeesForManagement() {
         java.util.List<String[]> list = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "SELECT e.emp_id, e.first_name, e.last_name, " +
                 "jp.position_name, d.department_name, es.status_name, " +
                 "CONCAT(sup.first_name,' ',sup.last_name) AS supervisor_name, " +
@@ -718,7 +738,7 @@ public final class DashboardDAO {
                 "LEFT JOIN employment_status es ON e.status_id = es.status_id " +
                 "LEFT JOIN employee sup ON e.supervisor_id = sup.emp_id " +
                 "ORDER BY e.last_name");
-            java.sql.ResultSet rs = ps.executeQuery();
+             java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 String fullName = rs.getString("first_name") + " " + rs.getString("last_name");
                 String hireDate = rs.getDate("hire_date") != null
@@ -734,8 +754,8 @@ public final class DashboardDAO {
                     rs.getString("marital_status")  != null ? rs.getString("marital_status")  : ""
                 });
             }
-        } catch (Exception ex) {
-            System.err.println("Error loading employees: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error loading employees: " + ex.getMessage());
         }
         return list;
     }
@@ -755,9 +775,9 @@ public final class DashboardDAO {
                         "UPDATE employee SET supervisor_id = NULL WHERE supervisor_id = ?",
                         "UPDATE leave_request SET reviewed_by = NULL WHERE reviewed_by = ?"}) {
                         try {
-                            java.sql.PreparedStatement ps = conn.prepareStatement(fkSql);
+                            try (java.sql.PreparedStatement ps = conn.prepareStatement(fkSql)) {
                             ps.setString(1, empId); ps.executeUpdate(); ps.close();
-                        } catch (Exception ignored) {}
+                        }} catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
                     }
                     for (String delSql : new String[]{
                         "DELETE FROM attendance WHERE emp_id = ?",
@@ -766,9 +786,9 @@ public final class DashboardDAO {
                         "DELETE FROM compensation_package WHERE emp_id = ?",
                         "DELETE FROM employee_address WHERE emp_id = ?",
                         "DELETE FROM employee WHERE emp_id = ?"}) {
-                        java.sql.PreparedStatement ps = conn.prepareStatement(delSql);
+                        try (java.sql.PreparedStatement ps = conn.prepareStatement(delSql)) {
                         ps.setString(1, empId); ps.executeUpdate(); ps.close();
-                    }
+                    }}
                     deleted++;
                 } catch (Exception ex) {
                     failed++;
@@ -789,13 +809,13 @@ public final class DashboardDAO {
     public static java.util.List<String[]> getSupervisors() {
         java.util.List<String[]> list = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "SELECT DISTINCT s.emp_id, s.first_name, s.last_name, d.department_name " +
                 "FROM employee e " +
                 "JOIN employee s ON e.supervisor_id = s.emp_id " +
                 "LEFT JOIN department d ON s.department_id = d.department_id " +
                 "ORDER BY d.department_name, s.last_name");
-            java.sql.ResultSet rs = ps.executeQuery();
+             java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 list.add(new String[]{
                     String.valueOf(rs.getInt("emp_id")),
@@ -803,8 +823,8 @@ public final class DashboardDAO {
                     rs.getString("department_name") != null ? rs.getString("department_name") : ""
                 });
             }
-        } catch (Exception ex) {
-            System.err.println("Error loading supervisors: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error loading supervisors: " + ex.getMessage());
         }
         return list;
     }
@@ -816,7 +836,7 @@ public final class DashboardDAO {
     public static java.util.List<String[]> getSupervisorsByDept(String dept) {
         java.util.List<String[]> list = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "SELECT DISTINCT s.emp_id, s.first_name, s.last_name " +
                 "FROM employee s " +
                 "LEFT JOIN job_position jp ON s.position_id = jp.position_id " +
@@ -827,18 +847,18 @@ public final class DashboardDAO {
                 "       LEFT JOIN department d2 ON e2.department_id = d2.department_id " +
                 "       WHERE d2.department_name = ? AND e2.supervisor_id IS NOT NULL" +
                 "   ) " +
-                "ORDER BY s.last_name");
+                "ORDER BY s.last_name")) {
             ps.setString(1, dept);
             ps.setString(2, dept);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 list.add(new String[]{
                     String.valueOf(rs.getInt("emp_id")),
                     rs.getString("first_name") + " " + rs.getString("last_name")
                 });
             }
-        } catch (Exception ex) {
-            System.err.println("Error loading supervisors for dept: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading supervisors for dept: " + ex.getMessage());
         }
         return list;
     }
@@ -846,19 +866,19 @@ public final class DashboardDAO {
     /** Fixes legacy "Rank File" position name to "Rank and File" if present. */
     public static void fixPositionNameRankFile() {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            conn.createStatement().executeUpdate(
-                "UPDATE job_position SET position_name='Rank and File' WHERE position_name='Rank File'");
-        } catch (Exception ignored) {}
+            try (java.sql.Statement _st30 = conn.createStatement()) { _st30.executeUpdate(
+                "UPDATE job_position SET position_name='Rank and File' WHERE position_name='Rank File'"); }
+        } catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
     }
 
     /** Returns the next available employee ID (max existing + 1). */
     public static int generateNextEmployeeId() {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.ResultSet rs = conn.createStatement()
-                .executeQuery("SELECT COALESCE(MAX(emp_id),10000)+1 AS next_id FROM employee");
+            try (java.sql.Statement _st901 = conn.createStatement();
+             java.sql.ResultSet rs = _st901.executeQuery("SELECT COALESCE(MAX(emp_id),10000)+1 AS next_id FROM employee")) {
             if (rs.next()) return rs.getInt("next_id");
-        } catch (Exception ex) {
-            System.err.println("Error generating employee ID: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error generating employee ID: " + ex.getMessage());
         }
         return 10001;
     }
@@ -870,20 +890,20 @@ public final class DashboardDAO {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             conn.setAutoCommit(false);
             if (phone != null) {
-                java.sql.PreparedStatement ps = conn.prepareStatement(
-                    "UPDATE employee SET phone_number=? WHERE emp_id=?");
+                try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE employee SET phone_number=? WHERE emp_id=?")) {
                 ps.setString(1, phone); ps.setString(2, empId); ps.executeUpdate(); ps.close();
-            }
+            }}
             if (streetName != null) {
-                java.sql.PreparedStatement ps = conn.prepareStatement(
+                try (java.sql.PreparedStatement ps = conn.prepareStatement(
                     "UPDATE employee_address ea JOIN address a ON ea.add_id=a.add_id " +
-                    "SET a.street_name=? WHERE ea.emp_id=?");
+                    "SET a.street_name=? WHERE ea.emp_id=?")) {
                 ps.setString(1, streetName); ps.setString(2, empId); ps.executeUpdate(); ps.close();
-            }
+            }}
             conn.commit();
             return true;
         } catch (Exception ex) {
-            System.err.println("Error saving profile: " + ex.getMessage());
+            log.error("Error saving profile: " + ex.getMessage());
             return false;
         }
     }
@@ -895,18 +915,18 @@ public final class DashboardDAO {
     public static int saveNewEmployee(java.util.Map<String, Object> d) {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             // Fix legacy "Rank File" position name mismatch
-            try { conn.createStatement().executeUpdate(
-                "UPDATE job_position SET position_name='Rank and File' WHERE position_name='Rank File'");
-            } catch (Exception ignored) {}
+            try { try (java.sql.Statement _st31 = conn.createStatement()) { _st31.executeUpdate(
+                "UPDATE job_position SET position_name='Rank and File' WHERE position_name='Rank File'"); }
+            } catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
 
             int empId = (int) d.get("empId");
             int deptId     = lookupId(conn, "SELECT department_id FROM department WHERE department_name=?",   (String) d.get("department"));
             int positionId = lookupPositionId(conn, (String) d.get("position"));
             int statusId   = lookupId(conn, "SELECT status_id FROM employment_status WHERE status_name=?",    (String) d.get("status"));
 
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO employee (emp_id,first_name,last_name,birthday,phone_number,email," +
-                "hire_date,position_id,department_id,status_id,gender,marital_status,supervisor_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
+                "hire_date,position_id,department_id,status_id,gender,marital_status,supervisor_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
             ps.setInt(1, empId);
             ps.setString(2, (String) d.get("firstName")); ps.setString(3, (String) d.get("lastName"));
             setNullableString(ps, 4, (String) d.get("birthday"));
@@ -919,10 +939,10 @@ public final class DashboardDAO {
             if (supId != null) ps.setInt(13, supId); else ps.setNull(13, java.sql.Types.INTEGER);
             ps.executeUpdate(); ps.close();
 
-            java.sql.PreparedStatement addrPs = conn.prepareStatement(
+            try (java.sql.PreparedStatement addrPs = conn.prepareStatement(
                 "INSERT INTO address (room_number,floor_number,building_name,street_number,street_name," +
                 "barangay_name,city,province,post_code) VALUES (?,?,?,?,?,?,?,?,?)",
-                java.sql.Statement.RETURN_GENERATED_KEYS);
+                java.sql.Statement.RETURN_GENERATED_KEYS)) {
             addrPs.setString(1, strOr(d,"roomNumber")); addrPs.setString(2, strOr(d,"floorNumber"));
             addrPs.setString(3, strOr(d,"buildingName")); addrPs.setString(4, strOr(d,"streetNum"));
             addrPs.setString(5, strOr(d,"streetName"));  addrPs.setString(6, strOr(d,"barangay"));
@@ -931,20 +951,20 @@ public final class DashboardDAO {
             java.sql.ResultSet keys = addrPs.getGeneratedKeys();
             if (keys.next()) {
                 int addrId = keys.getInt(1);
-                java.sql.PreparedStatement linkPs = conn.prepareStatement(
-                    "INSERT INTO employee_address (emp_id,add_id) VALUES (?,?)");
+                try (java.sql.PreparedStatement linkPs = conn.prepareStatement(
+                    "INSERT INTO employee_address (emp_id,add_id) VALUES (?,?)")) {
                 linkPs.setInt(1, empId); linkPs.setInt(2, addrId); linkPs.executeUpdate(); linkPs.close();
-            }
+            }}
             addrPs.close();
 
-            java.sql.PreparedStatement compPs = conn.prepareStatement(
-                "INSERT INTO compensation_package (emp_id,basic_salary,rice_subsidy,phone_allowance,clothing_allowance) VALUES (?,?,?,?,?)");
+            try (java.sql.PreparedStatement compPs = conn.prepareStatement(
+                "INSERT INTO compensation_package (emp_id,basic_salary,rice_subsidy,phone_allowance,clothing_allowance) VALUES (?,?,?,?,?)")) {
             compPs.setInt(1, empId); compPs.setDouble(2, dblOr(d,"basicSalary"));
             compPs.setDouble(3, dblOr(d,"riceSubsidy")); compPs.setDouble(4, dblOr(d,"phoneAllowance"));
             compPs.setDouble(5, dblOr(d,"clothingAllowance")); compPs.executeUpdate(); compPs.close();
 
-            java.sql.PreparedStatement govPs = conn.prepareStatement(
-                "INSERT INTO government_id (emp_id,sss_number,philhealth_number,pagibig_number,tin_number) VALUES (?,?,?,?,?)");
+            try (java.sql.PreparedStatement govPs = conn.prepareStatement(
+                "INSERT INTO government_id (emp_id,sss_number,philhealth_number,pagibig_number,tin_number) VALUES (?,?,?,?,?)")) {
             govPs.setInt(1, empId);
             setNullableString(govPs, 2, (String) d.get("sss"));
             setNullableString(govPs, 3, (String) d.get("philhealth"));
@@ -952,8 +972,8 @@ public final class DashboardDAO {
             setNullableString(govPs, 5, (String) d.get("tin"));
             govPs.executeUpdate(); govPs.close();
             return empId;
-        } catch (Exception ex) {
-            System.err.println("Error saving new employee: " + ex.getMessage());
+        }}}}} catch (Exception ex) {
+            log.error("Error saving new employee: " + ex.getMessage());
             return -1;
         }
     }
@@ -971,9 +991,9 @@ public final class DashboardDAO {
             int statusId   = lookupId(conn, "SELECT status_id FROM employment_status WHERE status_name=?",    (String) d.get("status"));
             Integer supId  = (Integer) d.get("supervisorId");
 
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "UPDATE employee SET first_name=?,last_name=?,birthday=?,phone_number=?,email=?," +
-                "gender=?,position_id=?,department_id=?,status_id=?,supervisor_id=? WHERE emp_id=?");
+                "gender=?,position_id=?,department_id=?,status_id=?,supervisor_id=? WHERE emp_id=?")) {
             ps.setString(1, (String) d.get("firstName")); ps.setString(2, (String) d.get("lastName"));
             setNullableString(ps, 3, (String) d.get("birthday"));
             ps.setString(4, (String) d.get("phone")); ps.setString(5, (String) d.get("email"));
@@ -982,35 +1002,35 @@ public final class DashboardDAO {
             if (supId != null) ps.setInt(10, supId); else ps.setNull(10, java.sql.Types.INTEGER);
             ps.setInt(11, empIdInt); ps.executeUpdate(); ps.close();
 
-            java.sql.PreparedStatement compPs = conn.prepareStatement(
+            try (java.sql.PreparedStatement compPs = conn.prepareStatement(
                 "INSERT INTO compensation_package (emp_id,basic_salary,rice_subsidy,phone_allowance,clothing_allowance) " +
                 "VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE basic_salary=VALUES(basic_salary)," +
-                "rice_subsidy=VALUES(rice_subsidy),phone_allowance=VALUES(phone_allowance),clothing_allowance=VALUES(clothing_allowance)");
+                "rice_subsidy=VALUES(rice_subsidy),phone_allowance=VALUES(phone_allowance),clothing_allowance=VALUES(clothing_allowance)")) {
             compPs.setInt(1, empIdInt); compPs.setDouble(2, dblOr(d,"basicSalary"));
             compPs.setDouble(3, dblOr(d,"riceSubsidy")); compPs.setDouble(4, dblOr(d,"phoneAllowance"));
             compPs.setDouble(5, dblOr(d,"clothingAllowance")); compPs.executeUpdate(); compPs.close();
 
-            java.sql.PreparedStatement addrPs = conn.prepareStatement(
-                "SELECT add_id FROM employee_address WHERE emp_id=?");
+            try (java.sql.PreparedStatement addrPs = conn.prepareStatement(
+                "SELECT add_id FROM employee_address WHERE emp_id=?")) {
             addrPs.setInt(1, empIdInt);
-            java.sql.ResultSet addrRs = addrPs.executeQuery();
+            try (java.sql.ResultSet addrRs = addrPs.executeQuery()) {
             if (addrRs.next()) {
                 int addrId = addrRs.getInt(1); addrRs.close();
-                java.sql.PreparedStatement updAddr = conn.prepareStatement(
+                try (java.sql.PreparedStatement updAddr = conn.prepareStatement(
                     "UPDATE address SET street_number=?,street_name=?,room_number=?,floor_number=?," +
-                    "building_name=?,barangay_name=?,city=?,province=?,post_code=? WHERE add_id=?");
+                    "building_name=?,barangay_name=?,city=?,province=?,post_code=? WHERE add_id=?")) {
                 updAddr.setString(1, strOr(d,"streetNum")); updAddr.setString(2, strOr(d,"streetName"));
                 updAddr.setString(3, strOr(d,"roomNumber")); updAddr.setString(4, strOr(d,"floorNumber"));
                 updAddr.setString(5, strOr(d,"buildingName")); updAddr.setString(6, strOr(d,"barangay"));
                 updAddr.setString(7, strOr(d,"city")); updAddr.setString(8, strOr(d,"province"));
                 updAddr.setString(9, strOr(d,"postalCode")); updAddr.setInt(10, addrId);
                 updAddr.executeUpdate(); updAddr.close();
-            } else {
+            }} else {
                 addrRs.close();
-                java.sql.PreparedStatement insAddr = conn.prepareStatement(
+                try (java.sql.PreparedStatement insAddr = conn.prepareStatement(
                     "INSERT INTO address (room_number,floor_number,building_name,street_number,street_name," +
                     "barangay_name,city,province,post_code) VALUES (?,?,?,?,?,?,?,?,?)",
-                    java.sql.Statement.RETURN_GENERATED_KEYS);
+                    java.sql.Statement.RETURN_GENERATED_KEYS)) {
                 insAddr.setString(1,strOr(d,"roomNumber")); insAddr.setString(2,strOr(d,"floorNumber"));
                 insAddr.setString(3,strOr(d,"buildingName")); insAddr.setString(4,strOr(d,"streetNum"));
                 insAddr.setString(5,strOr(d,"streetName")); insAddr.setString(6,strOr(d,"barangay"));
@@ -1018,35 +1038,35 @@ public final class DashboardDAO {
                 insAddr.setString(9,strOr(d,"postalCode")); insAddr.executeUpdate();
                 java.sql.ResultSet nk = insAddr.getGeneratedKeys();
                 if (nk.next()) {
-                    java.sql.PreparedStatement lk = conn.prepareStatement(
-                        "INSERT INTO employee_address (emp_id,add_id) VALUES (?,?)");
+                    try (java.sql.PreparedStatement lk = conn.prepareStatement(
+                        "INSERT INTO employee_address (emp_id,add_id) VALUES (?,?)")) {
                     lk.setInt(1,empIdInt); lk.setInt(2,nk.getInt(1)); lk.executeUpdate(); lk.close();
-                }
+                }}
                 insAddr.close();
-            }
+            }}
 
-            java.sql.PreparedStatement govPs = conn.prepareStatement(
-                "SELECT emp_id FROM government_id WHERE emp_id=?");
+            try (java.sql.PreparedStatement govPs = conn.prepareStatement(
+                "SELECT emp_id FROM government_id WHERE emp_id=?")) {
             govPs.setInt(1, empIdInt);
-            java.sql.ResultSet govRs = govPs.executeQuery();
+            try (java.sql.ResultSet govRs = govPs.executeQuery()) {
             if (govRs.next()) {
                 govRs.close();
-                java.sql.PreparedStatement gPs = conn.prepareStatement(
-                    "UPDATE government_id SET sss_number=?,philhealth_number=?,pagibig_number=?,tin_number=? WHERE emp_id=?");
+                try (java.sql.PreparedStatement gPs = conn.prepareStatement(
+                    "UPDATE government_id SET sss_number=?,philhealth_number=?,pagibig_number=?,tin_number=? WHERE emp_id=?")) {
                 setNullableString(gPs,1,(String)d.get("sss")); setNullableString(gPs,2,(String)d.get("philhealth"));
                 setNullableString(gPs,3,(String)d.get("pagibig")); setNullableString(gPs,4,(String)d.get("tin"));
                 gPs.setInt(5,empIdInt); gPs.executeUpdate(); gPs.close();
-            } else {
+            }} else {
                 govRs.close();
-                java.sql.PreparedStatement gPs = conn.prepareStatement(
-                    "INSERT INTO government_id (emp_id,sss_number,philhealth_number,pagibig_number,tin_number) VALUES (?,?,?,?,?)");
+                try (java.sql.PreparedStatement gPs = conn.prepareStatement(
+                    "INSERT INTO government_id (emp_id,sss_number,philhealth_number,pagibig_number,tin_number) VALUES (?,?,?,?,?)")) {
                 gPs.setInt(1,empIdInt);
                 setNullableString(gPs,2,(String)d.get("sss")); setNullableString(gPs,3,(String)d.get("philhealth"));
                 setNullableString(gPs,4,(String)d.get("pagibig")); setNullableString(gPs,5,(String)d.get("tin"));
                 gPs.executeUpdate(); gPs.close();
-            }
+            }}
             conn.commit();
-        } catch (Exception ex) {
+        }}}}}}} catch (Exception ex) {
             throw new RuntimeException("Could not save employee: " + ex.getMessage(), ex);
         }
     }
@@ -1058,7 +1078,7 @@ public final class DashboardDAO {
     public static java.util.Map<String, String> getEmployeeFormDetails(String empId) {
         java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "SELECT e.*,jp.position_name,d.department_name,es.status_name," +
                 "cp.basic_salary,cp.rice_subsidy,cp.phone_allowance,cp.clothing_allowance," +
                 "gov.sss_number,gov.philhealth_number,gov.pagibig_number,gov.tin_number," +
@@ -1074,9 +1094,9 @@ public final class DashboardDAO {
                 "LEFT JOIN employee sup ON e.supervisor_id=sup.emp_id " +
                 "LEFT JOIN employee_address ea ON e.emp_id=ea.emp_id " +
                 "LEFT JOIN address addr ON ea.add_id=addr.add_id " +
-                "WHERE e.emp_id=?");
+                "WHERE e.emp_id=?")) {
             ps.setString(1, empId);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 m.put("firstName",    s(rs,"first_name"));   m.put("lastName",    s(rs,"last_name"));
                 m.put("phone",        s(rs,"phone_number")); m.put("email",       s(rs,"email"));
@@ -1100,8 +1120,8 @@ public final class DashboardDAO {
                 m.put("hireDate",     s(rs,"hire_date"));
                 m.put("maritalStatus",s(rs,"marital_status"));
             }
-        } catch (Exception ex) {
-            System.err.println("Error fetching employee details: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error fetching employee details: " + ex.getMessage());
         }
         return m;
     }
@@ -1113,14 +1133,14 @@ public final class DashboardDAO {
     public static String[] getEmployeeLeaveCredits(String empId) {
         String[] result = {"Not assigned", "Not assigned", "Not assigned"};
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "SELECT lt.leave_code, elb.total_allocated " +
                 "FROM employee_leave_balances elb " +
                 "JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id " +
                 "WHERE elb.emp_id=? AND elb.year_allocated=YEAR(CURDATE()) AND elb.is_eligible=TRUE " +
-                "AND lt.leave_code IN ('SL','VL','EL')");
+                "AND lt.leave_code IN ('SL','VL','EL')")) {
             ps.setString(1, empId);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             int total = 0; boolean found = false;
             while (rs.next()) {
                 found = true;
@@ -1136,11 +1156,11 @@ public final class DashboardDAO {
                 try {
                     if (result[1].contains("days")) sickDays = Integer.parseInt(result[1].replace(" days", ""));
                     if (result[2].contains("days")) vacDays = Integer.parseInt(result[2].replace(" days", ""));
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
                 result[0] = (sickDays + vacDays) + " days"; // Total = Sick + Vacation only
             }
-        } catch (Exception ex) {
-            System.err.println("Error loading leave credits: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading leave credits: " + ex.getMessage());
         }
         return result;
     }
@@ -1153,13 +1173,13 @@ public final class DashboardDAO {
             String clearSql = "DELETE FROM employee_leave_balances WHERE year_allocated = YEAR(CURDATE())";
             try (java.sql.Statement clearStmt = conn.createStatement()) {
                 int cleared = clearStmt.executeUpdate(clearSql);
-                System.out.println("Cleared " + cleared + " existing leave balance records for " + java.time.Year.now().getValue());
+                log.info("Cleared " + cleared + " existing leave balance records for " + java.time.Year.now().getValue());
             }
             
             // Get all employees
             String getEmployeesSql = "SELECT emp_id, hire_date FROM employee ORDER BY emp_id";
             try (java.sql.PreparedStatement empStmt = conn.prepareStatement(getEmployeesSql)) {
-                java.sql.ResultSet empRs = empStmt.executeQuery();
+                try (java.sql.ResultSet empRs = empStmt.executeQuery()) {
                 
                 int seededCount = 0;
                 while (empRs.next()) {
@@ -1171,12 +1191,12 @@ public final class DashboardDAO {
                     seededCount++;
                 }
                 
-                System.out.println("Successfully seeded leave balances for " + seededCount + " employees");
-            }
+                log.info("Successfully seeded leave balances for " + seededCount + " employees");
+            }}
             
         } catch (Exception e) {
-            System.err.println("Error seeding leave balances: " + e.getMessage());
-            e.printStackTrace();
+            log.error("Error seeding leave balances: " + e.getMessage());
+            log.error("Unhandled exception", e);
         }
     }
     
@@ -1240,13 +1260,13 @@ public final class DashboardDAO {
                 "AND e.emp_id NOT IN (" +
                 "  SELECT DISTINCT emp_id FROM employee_leave_balances WHERE year_allocated = YEAR(CURDATE())" +
                 ")";
-            java.sql.PreparedStatement ps = conn.prepareStatement(sql);
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, empId);
             int inserted = ps.executeUpdate();
             if (inserted > 0)
-                System.out.println("[LeaveBalance] Seeded " + inserted + " leave balance records for employee " + empId);
-        } catch (Exception ex) {
-            System.err.println("[LeaveBalance] Warning: could not seed leave balances for employee " + empId + ": " + ex.getMessage());
+                log.info("[LeaveBalance] Seeded " + inserted + " leave balance records for employee " + empId);
+        }} catch (Exception ex) {
+            log.error("[LeaveBalance] Warning: could not seed leave balances for employee " + empId + ": " + ex.getMessage());
         }
     }
 
@@ -1273,21 +1293,23 @@ public final class DashboardDAO {
                 "WHERE e.emp_id NOT IN (" +
                 "  SELECT DISTINCT emp_id FROM employee_leave_balances WHERE year_allocated = YEAR(CURDATE())" +
                 ")";
-            int inserted = conn.createStatement().executeUpdate(sql);
-            if (inserted > 0)
-                System.out.println("[LeaveBalance] Seeded " + inserted + " missing leave balance records.");
+            try (java.sql.Statement st = conn.createStatement()) {
+                int inserted = st.executeUpdate(sql);
+                if (inserted > 0)
+                    log.info("[LeaveBalance] Seeded " + inserted + " missing leave balance records.");
+            }
         } catch (Exception ex) {
-            System.err.println("[LeaveBalance] Warning: could not seed missing leave balances: " + ex.getMessage());
+            log.error("[LeaveBalance] Warning: could not seed missing leave balances: " + ex.getMessage());
         }
     }
 
     /** Ensures the payslip table has a generated_by column. */
     public static void ensurePayslipGeneratedByColumn() {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            try { conn.createStatement().executeUpdate(
-                "ALTER TABLE employee_payslip ADD COLUMN generated_by VARCHAR(100)");
-            } catch (Exception ignored) {} // column already present
-        } catch (Exception ignored) {}
+            try { try (java.sql.Statement _st32 = conn.createStatement()) { _st32.executeUpdate(
+                "ALTER TABLE employee_payslip ADD COLUMN generated_by VARCHAR(100)"); }
+            } catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); } // column already present
+        } catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
     }
 
     /**
@@ -1296,11 +1318,12 @@ public final class DashboardDAO {
     public static java.util.List<String> getDepartmentsFromDepartmentTable() {
         java.util.List<String> list = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
-                "SELECT DISTINCT department_name FROM department ORDER BY department_name");
+            try (java.sql.Statement _st19 = conn.createStatement();
+             java.sql.ResultSet rs = _st19.executeQuery(
+                "SELECT DISTINCT department_name FROM department ORDER BY department_name")) {
             while (rs.next()) list.add(rs.getString(1));
-        } catch (Exception ex) {
-            System.err.println("Error loading departments: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error loading departments: " + ex.getMessage());
         }
         return list;
     }
@@ -1360,12 +1383,12 @@ public final class DashboardDAO {
             java.sql.ResultSet rs = ps.executeQuery();
             */
             // Call stored procedure with filter parameters
-            java.sql.CallableStatement cs = conn.prepareCall("{CALL sp_get_payroll_summary_report(?, ?, ?, ?)}");
+            try (java.sql.CallableStatement cs = conn.prepareCall("{CALL sp_get_payroll_summary_report(?, ?, ?, ?)}")) {
             cs.setDate(1, java.sql.Date.valueOf(start));
             cs.setDate(2, java.sql.Date.valueOf(end));
             cs.setString(3, (departmentFilter != null && !departmentFilter.isEmpty() && !departmentFilter.equals("All Departments")) ? departmentFilter : null);
             cs.setString(4, (employeeIdFilter != null && !employeeIdFilter.isEmpty()) ? employeeIdFilter : null);
-            java.sql.ResultSet rs = cs.executeQuery();
+            try (java.sql.ResultSet rs = cs.executeQuery()) {
             while (rs.next()) {
                 double basicPay = rs.getDouble("basic_pay");
                 double gross    = rs.getDouble("gross_income");
@@ -1389,8 +1412,8 @@ public final class DashboardDAO {
                     String.format("\u20b1%,.2f", tax),  String.format("\u20b1%,.2f", net)
                 });
             }
-        } catch (Exception ex) {
-            System.err.println("Error loading payroll summary: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading payroll summary: " + ex.getMessage());
         }
         return rows;
     }
@@ -1424,9 +1447,9 @@ public final class DashboardDAO {
                 sql.append(" AND p.emp_id=?"); params.add(empId);
             }
             sql.append(" ORDER BY p.period_start_date DESC, employee_name");
-            java.sql.PreparedStatement ps = conn.prepareStatement(sql.toString());
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql.toString())) {
             for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 rows.add(new String[]{
                     rs.getString("payslip_no"), rs.getString("emp_id"),
@@ -1436,8 +1459,8 @@ public final class DashboardDAO {
                     rs.getString("generated_by")
                 });
             }
-        } catch (Exception ex) {
-            System.err.println("Error searching payslips: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error searching payslips: " + ex.getMessage());
         }
         return rows;
     }
@@ -1452,7 +1475,7 @@ public final class DashboardDAO {
             ps.setString(1, payslipNo);
             return ps.executeUpdate() > 0;
         } catch (Exception ex) {
-            System.err.println("Error deleting payslip: " + ex.getMessage());
+            log.error("Error deleting payslip: " + ex.getMessage());
             return false;
         }
     }
@@ -1470,7 +1493,7 @@ public final class DashboardDAO {
                 count += ps.executeUpdate();
             }
         } catch (Exception ex) {
-            System.err.println("Error batch-deleting payslips: " + ex.getMessage());
+            log.error("Error batch-deleting payslips: " + ex.getMessage());
         }
         return count;
     }
@@ -1480,11 +1503,11 @@ public final class DashboardDAO {
     private static int lookupId(java.sql.Connection conn, String sql, String value) {
         if (value == null) return 0;
         try {
-            java.sql.PreparedStatement ps = conn.prepareStatement(sql);
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, value);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt(1);
-        } catch (Exception ignored) {}
+        }}} catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
         return 0;
     }
 
@@ -1494,35 +1517,35 @@ public final class DashboardDAO {
      */
     private static int lookupPositionId(java.sql.Connection conn, String positionName) {
         if (positionName == null) return 0;
+        String[] queries = {
+            "SELECT position_id FROM job_position WHERE position_name=?",
+            "SELECT position_id FROM job_position WHERE LOWER(position_name)=LOWER(?)",
+            "SELECT position_id FROM job_position WHERE position_name LIKE ?"
+        };
+        String[] params = {positionName, positionName, "%" + positionName + "%"};
         try {
-            java.sql.PreparedStatement ps;
-            java.sql.ResultSet rs;
-
-            // 1. Exact match
-            ps = conn.prepareStatement("SELECT position_id FROM job_position WHERE position_name=?");
-            ps.setString(1, positionName); rs = ps.executeQuery();
-            if (rs.next()) return rs.getInt(1);
-
-            // 2. Case-insensitive match
-            ps = conn.prepareStatement("SELECT position_id FROM job_position WHERE LOWER(position_name)=LOWER(?)");
-            ps.setString(1, positionName); rs = ps.executeQuery();
-            if (rs.next()) return rs.getInt(1);
-
-            // 3. LIKE partial match
-            ps = conn.prepareStatement("SELECT position_id FROM job_position WHERE position_name LIKE ?");
-            ps.setString(1, "%" + positionName + "%"); rs = ps.executeQuery();
-            if (rs.next()) return rs.getInt(1);
+            // 1-3. Exact, case-insensitive, then partial match
+            for (int i = 0; i < queries.length; i++) {
+                try (java.sql.PreparedStatement ps = conn.prepareStatement(queries[i])) {
+                    ps.setString(1, params[i]);
+                    try (java.sql.ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) return rs.getInt(1);
+                    }
+                }
+            }
 
             // 4. Not found: insert the position so the FK constraint is satisfied
-            ps = conn.prepareStatement("INSERT INTO job_position (position_name) VALUES (?)",
-                java.sql.Statement.RETURN_GENERATED_KEYS);
-            ps.setString(1, positionName);
-            ps.executeUpdate();
-            try (java.sql.ResultSet gk = ps.getGeneratedKeys()) {
-                if (gk.next()) return gk.getInt(1);
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO job_position (position_name) VALUES (?)",
+                    java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, positionName);
+                ps.executeUpdate();
+                try (java.sql.ResultSet gk = ps.getGeneratedKeys()) {
+                    if (gk.next()) return gk.getInt(1);
+                }
             }
         } catch (Exception ex) {
-            System.err.println("Error looking up position '" + positionName + "': " + ex.getMessage());
+            log.error("Error looking up position '" + positionName + "': " + ex.getMessage());
         }
         return 0;
     }
@@ -1557,14 +1580,14 @@ public final class DashboardDAO {
     public static double[] getEmployeeLeaveBalance(String empId) {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             if (conn == null) return new double[]{0, 0, 0};
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "SELECT lt.leave_code, GREATEST(0.0, (elb.total_allocated - elb.days_used)) AS available_days " +
                 "FROM employee_leave_balances elb " +
                 "JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id " +
                 "WHERE elb.emp_id = ? AND elb.year_allocated = YEAR(CURDATE()) " +
-                "AND lt.leave_code IN ('SL', 'VL', 'EL')");
+                "AND lt.leave_code IN ('SL', 'VL', 'EL')")) {
             ps.setInt(1, Integer.parseInt(empId));
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             double sl = 0, vl = 0, el = 0;
             while (rs.next()) {
                 String code = rs.getString("leave_code");
@@ -1574,8 +1597,8 @@ public final class DashboardDAO {
                 else if ("EL".equals(code)) el = days;
             }
             return new double[]{sl, vl, el};
-        } catch (Exception ex) {
-            System.err.println("Error fetching leave balance: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error fetching leave balance: " + ex.getMessage());
         }
         return new double[]{0, 0, 0};
     }
@@ -1587,7 +1610,7 @@ public final class DashboardDAO {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             ensureLeaveRequestSchema(conn);
         } catch (Exception e) {
-            System.err.println("Warning: could not ensure leave_request schema: " + e.getMessage());
+            log.error("Warning: could not ensure leave_request schema: " + e.getMessage());
         }
     }
 
@@ -1599,21 +1622,21 @@ public final class DashboardDAO {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             logAuditEntry(conn, empId, empName, description);
         } catch (Exception ignored) {
-            System.err.println("Audit log write failed: " + ignored.getMessage());
+            log.error("Audit log write failed: " + ignored.getMessage());
         }
     }
 
     /** Ensures the system_audit_log table exists with all required columns. */
     private static void ensureSystemAuditLogTable(java.sql.Connection conn) {
         try {
-            conn.createStatement().executeUpdate(
+            try (java.sql.Statement _st33 = conn.createStatement()) { _st33.executeUpdate(
                 "CREATE TABLE IF NOT EXISTS system_audit_log (" +
                 "  log_id       INT AUTO_INCREMENT PRIMARY KEY," +
                 "  emp_id       VARCHAR(20)," +
                 "  action       TEXT," +
                 "  performed_at DATETIME DEFAULT CURRENT_TIMESTAMP" +
-                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        } catch (Exception ignored) {}
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
+        } catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
     }
 
     /**
@@ -1624,11 +1647,12 @@ public final class DashboardDAO {
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             ensureSystemAuditLogTable(conn);
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st20 = conn.createStatement();
+             java.sql.ResultSet rs = _st20.executeQuery(
                 "SELECT sal.emp_id, CONCAT(e.first_name,' ',e.last_name) AS emp_name, sal.action, sal.performed_at " +
                 "FROM system_audit_log sal " +
                 "LEFT JOIN employee e ON sal.emp_id=e.emp_id " +
-                "ORDER BY sal.performed_at DESC LIMIT " + limit);
+                "ORDER BY sal.performed_at DESC LIMIT " + limit)) {
             while (rs.next()) {
                 rows.add(new String[]{
                     rs.getString("emp_id"),
@@ -1637,8 +1661,8 @@ public final class DashboardDAO {
                     rs.getString("performed_at")
                 });
             }
-        } catch (Exception ex) {
-            System.err.println("Error loading audit log: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error loading audit log: " + ex.getMessage());
         }
         return rows;
     }
@@ -1651,15 +1675,15 @@ public final class DashboardDAO {
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             ensureSystemAuditLogTable(conn);
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "SELECT sal.emp_id, CONCAT(e.first_name,' ',e.last_name) AS emp_name, sal.action, sal.performed_at " +
                 "FROM system_audit_log sal " +
                 "LEFT JOIN employee e ON sal.emp_id=e.emp_id " +
                 "WHERE sal.emp_id=? AND DATE(sal.performed_at)=CURDATE() " +
-                "ORDER BY sal.performed_at DESC LIMIT ?");
+                "ORDER BY sal.performed_at DESC LIMIT ?")) {
             ps.setString(1, empId);
             ps.setInt(2, limit);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 rows.add(new String[]{
                     rs.getString("emp_id"),
@@ -1668,8 +1692,8 @@ public final class DashboardDAO {
                     rs.getString("performed_at")
                 });
             }
-        } catch (Exception ex) {
-            System.err.println("Error loading employee audit log: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading employee audit log: " + ex.getMessage());
         }
         return rows;
     }
@@ -1681,16 +1705,16 @@ public final class DashboardDAO {
     public static int[] getItTicketStats(String empId) {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             ensureItTicketTable(conn);
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "SELECT SUM(status='Open'), SUM(status='In Progress')," +
                 " SUM(status='Resolved' OR status='Closed')," +
                 " SUM(ticket_scope='Team' AND status='Open')" +
-                " FROM it_ticket WHERE emp_id=?");
+                " FROM it_ticket WHERE emp_id=?")) {
             ps.setString(1, empId);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return new int[]{rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4)};
-        } catch (Exception ex) {
-            System.err.println("Error loading IT ticket stats: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading IT ticket stats: " + ex.getMessage());
         }
         return new int[]{0, 0, 0, 0};
     }
@@ -1713,19 +1737,19 @@ public final class DashboardDAO {
             if (!"All".equals(statusFilter)) sql.append(" AND status=?");
             if (!"All".equals(scopeFilter))  sql.append(" AND ticket_scope=?");
             sql.append(" ORDER BY created_at DESC");
-            java.sql.PreparedStatement ps = conn.prepareStatement(sql.toString());
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql.toString())) {
             int pi = 1;
             ps.setString(pi++, empId);
             if (!"All".equals(statusFilter)) ps.setString(pi++, statusFilter);
             if (!"All".equals(scopeFilter))  ps.setString(pi, scopeFilter.replace(" / Group", ""));
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) rows.add(new String[]{
                 rs.getString(1), rs.getString(2), rs.getString(3),
                 rs.getString(4), rs.getString(5), rs.getString(6),
                 rs.getString(7), rs.getString(8), rs.getString(9)
             });
-        } catch (Exception ex) {
-            System.err.println("Error loading IT ticket history: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading IT ticket history: " + ex.getMessage());
         }
         return rows;
     }
@@ -1738,11 +1762,11 @@ public final class DashboardDAO {
                                         String subject, String description) {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
             ensureItTicketTable(conn);
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO it_ticket (ticket_no,emp_id,category,priority,subject," +
                 " description,status,ticket_scope,department)" +
                 " VALUES (?,?,?,?,?,?,'Open',?,?)",
-                java.sql.Statement.RETURN_GENERATED_KEYS);
+                java.sql.Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, "TKT-TEMP-" + System.currentTimeMillis());
             ps.setString(2, empId);
             ps.setString(3, category); ps.setString(4, priority);
@@ -1756,13 +1780,13 @@ public final class DashboardDAO {
                 String prefix = "Team".equals(scope) ? "GRP" : "TKT";
                 String ticketNo = String.format("%s-%s%04d", prefix,
                     java.time.LocalDate.now().toString().replace("-", ""), id);
-                java.sql.PreparedStatement upd = conn.prepareStatement(
-                    "UPDATE it_ticket SET ticket_no=? WHERE ticket_id=?");
+                try (java.sql.PreparedStatement upd = conn.prepareStatement(
+                    "UPDATE it_ticket SET ticket_no=? WHERE ticket_id=?")) {
                 upd.setString(1, ticketNo); upd.setInt(2, id); upd.executeUpdate();
                 return ticketNo;
-            }
-        } catch (Exception ex) {
-            System.err.println("Error submitting IT ticket: " + ex.getMessage());
+            }}
+        }} catch (Exception ex) {
+            log.error("Error submitting IT ticket: " + ex.getMessage());
         }
         return null;
     }
@@ -1774,13 +1798,14 @@ public final class DashboardDAO {
     public static java.util.List<String> getDepartmentsFromEmployeeTable() {
         java.util.List<String> depts = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st21 = conn.createStatement();
+             java.sql.ResultSet rs = _st21.executeQuery(
                 "SELECT DISTINCT d.department_name FROM employee e " +
                 "JOIN department d ON e.department_id=d.department_id " +
-                "ORDER BY d.department_name");
+                "ORDER BY d.department_name")) {
             while (rs.next()) depts.add(rs.getString(1));
-        } catch (Exception ex) {
-            System.err.println("Error loading departments from employee: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error loading departments from employee: " + ex.getMessage());
         }
         return depts;
     }
@@ -1799,7 +1824,7 @@ public final class DashboardDAO {
     /** Creates user_credentials table if it does not yet exist and seeds default credentials. */
     public static void ensureUserCredentialsTable() {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            conn.createStatement().executeUpdate(
+            try (java.sql.Statement _st34 = conn.createStatement()) { _st34.executeUpdate(
                 "CREATE TABLE IF NOT EXISTS user_credentials (" +
                 "  emp_id         VARCHAR(20)  PRIMARY KEY," +
                 "  password       VARCHAR(200) NOT NULL DEFAULT 'password123'," +
@@ -1808,25 +1833,26 @@ public final class DashboardDAO {
                 "  created_at     DATETIME DEFAULT CURRENT_TIMESTAMP," +
                 "  last_reset     DATETIME," +
                 "  reset_by       VARCHAR(100)" +
-                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
             // Seed default credentials for all employees who don't have an entry
             seedDefaultCredentials(conn);
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
     }
     
     /** Seeds default credentials (password123) for all employees without a user_credentials entry. */
     private static void seedDefaultCredentials(java.sql.Connection conn) {
         try {
             // Get all employees without credentials
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st22 = conn.createStatement();
+             java.sql.ResultSet rs = _st22.executeQuery(
                 "SELECT e.emp_id, CONCAT(e.first_name,' ',e.last_name) AS full_name " +
                 "FROM employee e LEFT JOIN user_credentials uc ON e.emp_id=uc.emp_id " +
-                "WHERE uc.emp_id IS NULL");
+                "WHERE uc.emp_id IS NULL")) {
             
             String defaultPassword = org.mindrot.jbcrypt.BCrypt.hashpw("password123", org.mindrot.jbcrypt.BCrypt.gensalt(12));
-            java.sql.PreparedStatement ps = conn.prepareStatement(
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO user_credentials (emp_id, password, account_status, created_by) " +
-                "VALUES (?, ?, 'Active', 'System')");
+                "VALUES (?, ?, 'Active', 'System')")) {
             
             int count = 0;
             while (rs.next()) {
@@ -1838,12 +1864,12 @@ public final class DashboardDAO {
             
             if (count > 0) {
                 ps.executeBatch();
-                System.out.println("[DB] Seeded default credentials for " + count + " employees (password: password123)");
+                log.info("[DB] Seeded default credentials for " + count + " employees (password: password123)");
             }
             rs.close();
             ps.close();
-        } catch (Exception e) {
-            System.err.println("Error seeding default credentials: " + e.getMessage());
+        }}} catch (Exception e) {
+            log.error("Error seeding default credentials: " + e.getMessage());
         }
     }
 
@@ -1854,18 +1880,19 @@ public final class DashboardDAO {
     public static java.util.List<String[]> getEmployeesWithoutCredentials() {
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st23 = conn.createStatement();
+             java.sql.ResultSet rs = _st23.executeQuery(
                 "SELECT e.emp_id, CONCAT(e.first_name,' ',e.last_name)," +
                 " COALESCE(d.department_name,'\u2014'), COALESCE(jp.position_name,'\u2014')" +
                 " FROM employee e" +
                 " LEFT JOIN department d ON e.department_id=d.department_id" +
                 " LEFT JOIN job_position jp ON e.position_id=jp.position_id" +
                 " LEFT JOIN user_credentials uc ON e.emp_id=uc.emp_id" +
-                " WHERE uc.emp_id IS NULL ORDER BY d.department_name, e.last_name");
+                " WHERE uc.emp_id IS NULL ORDER BY d.department_name, e.last_name")) {
             while (rs.next())
                 rows.add(new String[]{ rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4) });
-        } catch (Exception ex) {
-            System.err.println("Error loading employees without credentials: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error loading employees without credentials: " + ex.getMessage());
         }
         return rows;
     }
@@ -1895,15 +1922,15 @@ public final class DashboardDAO {
                 params.add("%" + search + "%"); params.add("%" + search + "%");
             }
             sql.append(" ORDER BY d.department_name, e.last_name");
-            java.sql.PreparedStatement ps = conn.prepareStatement(sql.toString());
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql.toString())) {
             for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) rows.add(new String[]{
                 rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
                 rs.getString(5), rs.getString(6), rs.getString(7)
             });
-        } catch (Exception ex) {
-            System.err.println("Error loading account management data: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading account management data: " + ex.getMessage());
         }
         return rows;
     }
@@ -1918,7 +1945,7 @@ public final class DashboardDAO {
             ps.setString(3, createdBy);
             return ps.executeUpdate() > 0;
         } catch (Exception ex) {
-            System.err.println("Error creating user account: " + ex.getMessage());
+            log.error("Error creating user account: " + ex.getMessage());
             return false;
         }
     }
@@ -1931,7 +1958,7 @@ public final class DashboardDAO {
             ps.setString(1, newStatus); ps.setString(2, empId);
             return ps.executeUpdate() > 0;
         } catch (Exception ex) {
-            System.err.println("Error toggling account status: " + ex.getMessage());
+            log.error("Error toggling account status: " + ex.getMessage());
             return false;
         }
     }
@@ -1945,7 +1972,7 @@ public final class DashboardDAO {
             ps.setString(2, resetBy); ps.setString(3, empId);
             return ps.executeUpdate() > 0;
         } catch (Exception ex) {
-            System.err.println("Error resetting password: " + ex.getMessage());
+            log.error("Error resetting password: " + ex.getMessage());
             return false;
         }
     }
@@ -1979,16 +2006,16 @@ public final class DashboardDAO {
                 params.add("%" + search + "%"); params.add("%" + search + "%");
             }
             sql.append(" ORDER BY FIELD(t.priority,'Critical','High','Medium','Low'), t.created_at DESC");
-            java.sql.PreparedStatement ps = conn.prepareStatement(sql.toString());
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql.toString())) {
             for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) rows.add(new String[]{
                 rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
                 rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8),
                 rs.getString(9), rs.getString(10), rs.getString(11), rs.getString(12)
             });
-        } catch (Exception ex) {
-            System.err.println("Error loading IT tickets: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading IT tickets: " + ex.getMessage());
         }
         return rows;
     }
@@ -2003,14 +2030,14 @@ public final class DashboardDAO {
             String sql = isClosing
                 ? "UPDATE it_ticket SET status=?,assigned_to=?,resolution=?,resolved_at=NOW(),updated_at=NOW() WHERE ticket_id=?"
                 : "UPDATE it_ticket SET status=?,assigned_to=?,resolution=?,updated_at=NOW() WHERE ticket_id=?";
-            java.sql.PreparedStatement ps = conn.prepareStatement(sql);
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, status);
             ps.setString(2, assignedTo == null || assignedTo.isEmpty() ? null : assignedTo);
             ps.setString(3, resolution == null || resolution.isEmpty() ? null : resolution);
             ps.setInt(4, ticketId);
             return ps.executeUpdate() > 0;
-        } catch (Exception ex) {
-            System.err.println("Error updating IT ticket: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error updating IT ticket: " + ex.getMessage());
             return false;
         }
     }
@@ -2031,16 +2058,16 @@ public final class DashboardDAO {
                 " FROM it_ticket WHERE emp_id=?");
             if (!"All".equals(statusFilter)) sql.append(" AND status=?");
             sql.append(" ORDER BY created_at DESC");
-            java.sql.PreparedStatement ps = conn.prepareStatement(sql.toString());
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql.toString())) {
             ps.setString(1, empId);
             if (!"All".equals(statusFilter)) ps.setString(2, statusFilter);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             while (rs.next()) rows.add(new String[]{
                 rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
                 rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8)
             });
-        } catch (Exception ex) {
-            System.err.println("Error loading employee ticket history: " + ex.getMessage());
+        }}} catch (Exception ex) {
+            log.error("Error loading employee ticket history: " + ex.getMessage());
         }
         return rows;
     }
@@ -2054,7 +2081,8 @@ public final class DashboardDAO {
     public static java.util.List<String[]> getEmployeeDirectoryAdmin() {
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st24 = conn.createStatement();
+             java.sql.ResultSet rs = _st24.executeQuery(
                 "SELECT e.emp_id, e.first_name, e.last_name," +
                 " jp.position_name, d.department_name, es.status_name," +
                 " DATE_FORMAT(e.hire_date,'%b %d %Y')," +
@@ -2065,7 +2093,7 @@ public final class DashboardDAO {
                 " LEFT JOIN department d ON e.department_id=d.department_id" +
                 " LEFT JOIN employment_status es ON e.status_id=es.status_id" +
                 " LEFT JOIN compensation_package cp ON e.emp_id=cp.emp_id" +
-                " ORDER BY e.last_name, e.first_name");
+                " ORDER BY e.last_name, e.first_name")) {
             while (rs.next()) rows.add(new String[]{
                 String.valueOf(rs.getInt(1)), rs.getString(2) + " " + rs.getString(3),
                 rs.getString(4) != null ? rs.getString(4) : "\u2014",
@@ -2075,8 +2103,8 @@ public final class DashboardDAO {
                 rs.getString(8),
                 "\u20b1" + String.format("%,.2f", rs.getDouble(9))
             });
-        } catch (Exception ex) {
-            System.err.println("Error loading admin employee directory: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error loading admin employee directory: " + ex.getMessage());
         }
         return rows;
     }
@@ -2088,7 +2116,8 @@ public final class DashboardDAO {
     public static java.util.List<String[]> getEmployeeDirectoryReadOnly() {
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.ResultSet rs = conn.createStatement().executeQuery(
+            try (java.sql.Statement _st25 = conn.createStatement();
+             java.sql.ResultSet rs = _st25.executeQuery(
                 "SELECT e.emp_id, e.first_name, e.last_name," +
                 " jp.position_name, d.department_name, es.status_name," +
                 " DATE_FORMAT(e.hire_date,'%b %d %Y')," +
@@ -2097,7 +2126,7 @@ public final class DashboardDAO {
                 " LEFT JOIN job_position jp ON e.position_id=jp.position_id" +
                 " LEFT JOIN department d ON e.department_id=d.department_id" +
                 " LEFT JOIN employment_status es ON e.status_id=es.status_id" +
-                " ORDER BY e.last_name, e.first_name");
+                " ORDER BY e.last_name, e.first_name")) {
             while (rs.next()) rows.add(new String[]{
                 String.valueOf(rs.getInt(1)), rs.getString(2) + " " + rs.getString(3),
                 rs.getString(4) != null ? rs.getString(4) : "\u2014",
@@ -2106,17 +2135,13 @@ public final class DashboardDAO {
                 rs.getString(7) != null ? rs.getString(7) : "\u2014",
                 rs.getString(8)
             });
-        } catch (Exception ex) {
-            System.err.println("Error loading read-only employee directory: " + ex.getMessage());
+        }} catch (Exception ex) {
+            log.error("Error loading read-only employee directory: " + ex.getMessage());
         }
         return rows;
     }
 
     // Department Reports
-
-    private static String periodWhereClause(String periodType, String col) {
-        return periodWhereClause(periodType, col, null, null);
-    }
 
     private static String periodWhereClause(String periodType, String col, java.time.LocalDate customStart, java.time.LocalDate customEnd) {
         if ("Custom Range".equals(periodType) && customStart != null && customEnd != null) {
@@ -2144,11 +2169,11 @@ public final class DashboardDAO {
         String[] headers = new String[0];
         java.util.List<String[]> data = new java.util.ArrayList<>();
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.ResultSet rs;
+            String query;
             switch (reportType) {
                 case "Headcount Report":
                     headers = new String[]{"Department","Total","Regular","Probationary","Avg Salary (\u20b1)","Earliest Hire"};
-                    rs = conn.createStatement().executeQuery(
+                    query = 
                         "SELECT d.department_name, COUNT(*) total," +
                         " SUM(es.status_name='regular') regular_count, SUM(es.status_name='probationary') probationary_count," +
                         " ROUND(AVG(cp.basic_salary),2) avg_sal, MIN(e.hire_date) earliest" +
@@ -2156,21 +2181,21 @@ public final class DashboardDAO {
                         " JOIN department d ON e.department_id=d.department_id" +
                         " JOIN employment_status es ON e.status_id=es.status_id" +
                         " LEFT JOIN compensation_package cp ON e.emp_id=cp.emp_id" +
-                        " GROUP BY d.department_name ORDER BY d.department_name");
+                        " GROUP BY d.department_name ORDER BY d.department_name";
                     break;
                 case "Attendance Summary":
                     headers = new String[]{"Department","Employees","Records","Total Overtime (hrs)","Avg Late Minutes"};
-                    rs = conn.createStatement().executeQuery(
+                    query = 
                         "SELECT d.department_name, COUNT(DISTINCT a.emp_id), COUNT(*)," +
                         " ROUND(SUM(a.overtime_hours),1), ROUND(AVG(a.late_minutes),1)" +
                         " FROM attendance_record a JOIN employee e ON a.emp_id=e.emp_id" +
                         " JOIN department d ON e.department_id=d.department_id" +
                         " WHERE" + periodWhereClause(periodType, "a.date", customStart, customEnd) +
-                        " GROUP BY d.department_name ORDER BY d.department_name");
+                        " GROUP BY d.department_name ORDER BY d.department_name";
                     break;
                 case "Leave Summary":
                     headers = new String[]{"Department","Total Requests","Approved","Pending","Rejected","Total Days"};
-                    rs = conn.createStatement().executeQuery(
+                    query = 
                         "SELECT d.department_name, COUNT(*)," +
                         " SUM(CASE WHEN lr.status='Approved' THEN 1 ELSE 0 END)," +
                         " SUM(CASE WHEN lr.status IN ('Sent','Received') THEN 1 ELSE 0 END)," +
@@ -2179,13 +2204,13 @@ public final class DashboardDAO {
                         " FROM leave_request lr JOIN employee e ON lr.emp_id=e.emp_id" +
                         " JOIN department d ON e.department_id=d.department_id" +
                         " WHERE" + periodWhereClause(periodType, "lr.start_date", customStart, customEnd) +
-                        " GROUP BY d.department_name ORDER BY d.department_name");
+                        " GROUP BY d.department_name ORDER BY d.department_name";
                     break;
                 default: { // Productivity Overview
                     headers = new String[]{"Department","Active Employees","Attendance Records","Avg Overtime (hrs)","Approved Leaves","Leave Days"};
                     String ap = periodWhereClause(periodType, "a.date", customStart, customEnd);
                     String lp = periodWhereClause(periodType, "lr.start_date", customStart, customEnd);
-                    rs = conn.createStatement().executeQuery(
+                    query = 
                         "SELECT d.department_name, COUNT(DISTINCT e.emp_id)," +
                         " SUM(COALESCE(a_agg.records,0)), ROUND(AVG(COALESCE(a_agg.avg_ot,0)),1)," +
                         " SUM(COALESCE(l_agg.total_leaves,0)), ROUND(SUM(COALESCE(l_agg.leave_days,0)),1)" +
@@ -2202,19 +2227,22 @@ public final class DashboardDAO {
                         "   FROM leave_request lr WHERE lr.status='Approved' AND" + lp + " GROUP BY lr.emp_id" +
                         " ) l_agg ON e.emp_id=l_agg.emp_id" +
                         " WHERE es.status_name IN ('regular','probationary')" +
-                        " GROUP BY d.department_name ORDER BY d.department_name");
+                        " GROUP BY d.department_name ORDER BY d.department_name";
                     break;
                 }
             }
             int colCount = headers.length;
+            try (java.sql.Statement st = conn.createStatement();
+                 java.sql.ResultSet rs = st.executeQuery(query)) {
             while (rs.next()) {
                 String[] row = new String[colCount];
                 for (int i = 0; i < colCount; i++)
                     row[i] = rs.getString(i + 1) != null ? rs.getString(i + 1) : "\u2014";
                 data.add(row);
             }
+            }
         } catch (Exception ex) {
-            System.err.println("Error generating department report: " + ex.getMessage());
+            log.error("Error generating department report: " + ex.getMessage());
         }
         return new Object[]{headers, data};
     }
@@ -2310,7 +2338,7 @@ public final class DashboardDAO {
             conn.commit();
             return true;
         } catch (Exception ex) {
-            System.err.println("Error saving payroll transactions: " + ex.getMessage());
+            log.error("Error saving payroll transactions: " + ex.getMessage());
             return false;
         }
     }
@@ -2334,14 +2362,14 @@ public final class DashboardDAO {
      */
     public static int getLeaveCountToday() {
         try (java.sql.Connection conn = MySQLDatabaseConnection.getInstance().getNewConnection()) {
-            java.sql.PreparedStatement ps = conn.prepareStatement(
-                "SELECT COUNT(*) FROM leave_request WHERE start_date <= ? AND end_date >= ? AND status IN ('Approved','Sent')");
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "SELECT COUNT(*) FROM leave_request WHERE start_date <= ? AND end_date >= ? AND status IN ('Approved','Sent')")) {
             java.sql.Date today = java.sql.Date.valueOf(java.time.LocalDate.now());
             ps.setDate(1, today);
             ps.setDate(2, today);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt(1);
-        } catch (Exception ignored) {}
+        }}} catch (Exception ignored) { log.error("[DashboardDAO] " + ignored.getMessage()); }
         return 0;
     }
 
@@ -2375,7 +2403,7 @@ public final class DashboardDAO {
                 }
             }
         } catch (Exception ex) {
-            System.err.println("Warning: could not ensure login_attempts table: " + ex.getMessage());
+            log.error("Warning: could not ensure login_attempts table: " + ex.getMessage());
         }
     }
 
@@ -2396,9 +2424,9 @@ public final class DashboardDAO {
              java.sql.PreparedStatement ps = conn.prepareStatement(
                  "SELECT DATE_FORMAT(locked_until,'%h:%i %p') FROM login_attempts WHERE emp_id=?")) {
             ps.setString(1, empId);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getString(1);
-        } catch (Exception ex) { /* ignore */ }
+        }} catch (Exception ex) { /* ignore */ }
         return "";
     }
 
@@ -2408,9 +2436,9 @@ public final class DashboardDAO {
              java.sql.PreparedStatement ps = conn.prepareStatement(
                  "SELECT failed_count FROM login_attempts WHERE emp_id=?")) {
             ps.setString(1, empId);
-            java.sql.ResultSet rs = ps.executeQuery();
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt(1);
-        } catch (Exception ex) { /* ignore */ }
+        }} catch (Exception ex) { /* ignore */ }
         return 0;
     }
 
@@ -2429,7 +2457,7 @@ public final class DashboardDAO {
             ps.setInt(3, LOCKOUT_MINUTES);
             ps.executeUpdate();
         } catch (Exception ex) {
-            System.err.println("Warning: could not record failed attempt: " + ex.getMessage());
+            log.error("Warning: could not record failed attempt: " + ex.getMessage());
         }
     }
 
@@ -2443,7 +2471,7 @@ public final class DashboardDAO {
             ps.setString(1, empId);
             ps.executeUpdate();
         } catch (Exception ex) {
-            System.err.println("Warning: could not reset failed attempts: " + ex.getMessage());
+            log.error("Warning: could not reset failed attempts: " + ex.getMessage());
         }
     }
 }

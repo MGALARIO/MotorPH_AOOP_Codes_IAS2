@@ -7,6 +7,9 @@ import java.util.Objects;
  * Employee class - Abstract base for all employees
  * More intuitive name than BaseEmployee
  */
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = "CT_CONSTRUCTOR_THROW",
+    justification = "Constructor validation is intentional; finalizer-attack scenario does not apply.")
 public abstract class Employee {
     private String employeeId;
     private String firstName;

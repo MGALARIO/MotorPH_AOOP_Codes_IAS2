@@ -21,18 +21,19 @@ import javafx.scene.layout.Priority;
 
 import java.net.URL;
 import java.sql.*;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.ResourceBundle;
 
 /**
  * Controller for Employee Profile Module
  * Displays comprehensive employee profile information
  */
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = "EI_EXPOSE_REP2",
+    justification = "Controller intentionally stores the injected session user.")
 public class EmployeeProfileController implements Initializable {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(EmployeeProfileController.class);
+
     
     @FXML private ScrollPane profileScrollPane;
     @FXML private VBox profileContainer;
@@ -358,8 +359,8 @@ public class EmployeeProfileController implements Initializable {
             }
             
         } catch (Exception e) {
-            System.err.println("Error loading employee table data: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error loading employee table data: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
     
@@ -401,73 +402,6 @@ public class EmployeeProfileController implements Initializable {
         clo_allowance.setText(formatCurrency(employeeData, "clothing_allowance"));
     }
     
-    private void populateEmployeeTableData(ResultSet rs) throws SQLException {
-        input_employeeNumber.setText(getStringSafely(rs, "emp_id"));
-        String firstName = getStringSafely(rs, "first_name");
-        String lastName = getStringSafely(rs, "last_name");
-        employeename.setText(firstName + " " + lastName);
-        
-        String dob = getStringSafely(rs, "birthday");
-        if (!dob.equals("Not specified")) {
-            try {
-                LocalDate date = LocalDate.parse(dob);
-                dob1.setText(date.format(DateTimeFormatter.ofPattern("MMMM dd, yyyy")));
-            } catch (Exception e) {
-                dob1.setText(dob);
-            }
-        } else {
-            dob1.setText("Not specified");
-        }
-        
-        try {
-            String streetNumber = getStringSafely(rs, "street_number");
-            String streetName = getStringSafely(rs, "street_name");
-            String barangayName = getStringSafely(rs, "barangay_name");
-            String city = getStringSafely(rs, "city");
-            String province = getStringSafely(rs, "province");
-            String postCode = getStringSafely(rs, "post_code");
-            
-            if (!streetNumber.equals("Not specified") || !streetName.equals("Not specified") || 
-                !barangayName.equals("Not specified") || !city.equals("Not specified")) {
-                String fullAddress = formatAddress(streetNumber, streetName, barangayName, city, province, postCode);
-                address.setText(fullAddress);
-            } else {
-                address.setText("Not available");
-            }
-        } catch (Exception e) {
-            address.setText("Not available");
-        }
-        
-        contact_number.setText(getStringSafely(rs, "phone_number"));
-        position.setText(getStringSafely(rs, "position_name"));
-        work_status.setText(getStringSafely(rs, "status_name"));
-        String supervisorFirstName = getStringSafely(rs, "supervisor_first_name");
-        String supervisorLastName = getStringSafely(rs, "supervisor_last_name");
-        if (!supervisorFirstName.equals("Not specified") && !supervisorLastName.equals("Not specified")) {
-            supervisor.setText(supervisorFirstName + " " + supervisorLastName);
-        } else {
-            supervisor.setText("Not specified");
-        }
-        
-        tax_no.setText(getStringSafely(rs, "tin_number"));
-        hdmf_no.setText(getStringSafely(rs, "pagibig_number"));
-        philhealth_no.setText(getStringSafely(rs, "philhealth_number"));
-        sss_no.setText(getStringSafely(rs, "sss_number"));
-        
-        try {
-            basicpay.setText(formatCurrency(rs.getDouble("basic_salary")));
-            clo_allowance.setText(formatCurrency(rs.getDouble("clothing_allowance")));
-            rice_subsidy.setText(formatCurrency(rs.getDouble("rice_subsidy")));
-            ph_allowance.setText(formatCurrency(rs.getDouble("phone_allowance")));
-        } catch (SQLException e) {
-            basicpay.setText("Not available");
-            clo_allowance.setText("Not available");
-            rice_subsidy.setText("Not available");
-            ph_allowance.setText("Not available");
-        }
-        
-        loadLeaveCredits();
-    }
     
     private void loadLeaveCredits() {
         try {
@@ -483,7 +417,7 @@ public class EmployeeProfileController implements Initializable {
             remaining_leave_credits.setText(leaveCredits[0]);
             
         } catch (Exception e) {
-            System.err.println("Error loading leave credits: " + e.getMessage());
+            log.error("Error loading leave credits: " + e.getMessage());
             // Fallback to default values if database fails
             total_leave_credits.setText("Not available");
             sick_leave.setText("Not available");
@@ -547,11 +481,6 @@ public class EmployeeProfileController implements Initializable {
     private String getStringSafely(Map<String, Object> data, String key) {
         Object value = data.get(key);
         return value != null ? value.toString() : "Not specified";
-    }
-    
-    private String getStringSafely(ResultSet rs, String columnName) throws SQLException {
-        String value = rs.getString(columnName);
-        return value != null ? value : "Not specified";
     }
     
     private int getIntSafely(Map<String, Object> data, String key) {

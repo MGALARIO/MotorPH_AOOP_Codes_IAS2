@@ -23,6 +23,8 @@ import java.util.List;
  * from BaseDashboard.
  */
 public class AdminDashboard extends BaseDashboard implements RoleDashboard {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AdminDashboard.class);
+
 
     public AdminDashboard(User user) {
         super(user);
@@ -109,7 +111,7 @@ public class AdminDashboard extends BaseDashboard implements RoleDashboard {
             _at.play();
             layout.sceneProperty().addListener((_ob,_ov,_nv) -> { if (_nv==null) _at.stop(); });
         } catch (Exception _ignored) {
-            System.err.println("AdminDashboard: could not wire stat auto-refresh — " + _ignored.getMessage());
+            log.error("AdminDashboard: could not wire stat auto-refresh — " + _ignored.getMessage());
         }
 
         headerRow.getChildren().addAll(greetBox, hSpacer, statsRow);

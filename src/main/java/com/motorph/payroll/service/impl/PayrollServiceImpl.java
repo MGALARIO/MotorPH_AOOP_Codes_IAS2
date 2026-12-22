@@ -22,6 +22,8 @@ import java.util.*;
  * {@code EmployeeServiceImpl} regarding the missing {@code AttendanceDAO}.
  */
 public class PayrollServiceImpl implements PayrollService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PayrollServiceImpl.class);
+
 
     private final PayrollDAO payrollDAO;
     private static final double PHILHEALTH_MAX = 900.0;
@@ -45,7 +47,7 @@ public class PayrollServiceImpl implements PayrollService {
     }
 
     public PayrollServiceImpl() {
-        this(new MySQLDatabaseConnection());
+        this(MySQLDatabaseConnection.getInstance());
     }
 
     @Override
@@ -73,7 +75,7 @@ public class PayrollServiceImpl implements PayrollService {
             report.setTotalDeductions(totalGrossPayroll - totalNetPayroll);
 
         } catch (Exception e) {
-            System.err.println("Error generating payroll summary: " + e.getMessage());
+            log.error("Error generating payroll summary: " + e.getMessage());
         }
 
         return report;
@@ -89,7 +91,7 @@ public class PayrollServiceImpl implements PayrollService {
         try {
             return payrollDAO.getEmployeeDataForPayroll(startDate, endDate);
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -99,7 +101,7 @@ public class PayrollServiceImpl implements PayrollService {
         try {
             return payrollDAO.getPayrollTransactions(startDate, endDate);
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -211,8 +213,8 @@ public class PayrollServiceImpl implements PayrollService {
         try {
             return payrollDAO.savePayrollData(payrollData, startDate, endDate);
         } catch (Exception e) {
-            System.err.println("Error saving payroll data: " + e.getMessage());
-            System.err.println("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
+            log.error("Error saving payroll data: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ": " + e.getMessage());
             return false;
         }
     }

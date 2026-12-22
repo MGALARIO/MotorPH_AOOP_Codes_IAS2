@@ -7,6 +7,9 @@ import java.time.LocalDate;
  * Managers are a distinct employee type — not Rank-and-File with extra fields.
  * Department is stored as a plain String field inherited from Employee.
  */
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = "CT_CONSTRUCTOR_THROW",
+    justification = "Constructor validation is intentional; finalizer-attack scenario does not apply.")
 public class Manager extends Employee {
     private String managementLevel;
     private int teamSize;

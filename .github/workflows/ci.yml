@@ -36,9 +36,6 @@ jobs:
 
   quality-gates:
     runs-on: windows-latest
-    # Report-only until the SpotBugs/Checkstyle findings are remediated.
-    # Remove continue-on-error to make this a blocking gate.
-    continue-on-error: true
     env:
       # Secrets are empty strings when unset; steps below skip themselves.
       NVD_API_KEY: ${{ secrets.NVD_API_KEY }}

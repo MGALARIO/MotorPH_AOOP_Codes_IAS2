@@ -20,6 +20,8 @@ import org.mindrot.jbcrypt.BCrypt;
  * here in the service.
  */
 public class AuthenticationServiceImpl implements AuthenticationService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AuthenticationServiceImpl.class);
+
 
     private static volatile AuthenticationServiceImpl instance;
     private final UserCredentialDAO userCredentialDAO = new UserCredentialDAOImpl(MySQLDatabaseConnection.getInstance());
@@ -82,7 +84,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 }
             }
         } catch (Exception e) {
-            System.err.println("Error in authenticate: " + e.getMessage());
+            log.error("Error in authenticate: " + e.getMessage());
         }
         return null;
     }
@@ -97,7 +99,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         try {
             userCredentialDAO.updatePassword(empId, BCrypt.hashpw(plainPassword, BCrypt.gensalt(12)));
         } catch (Exception e) {
-            System.err.println("Warning: could not upgrade password hash for " + empId + ": " + e.getMessage());
+            log.error("Warning: could not upgrade password hash for " + empId + ": " + e.getMessage());
         }
     }
 
@@ -141,7 +143,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
             return employeeData;
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ".getEmployeeDataFromDatabase: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ".getEmployeeDataFromDatabase: " + e.getMessage());
         }
 
         Map<String, Object> notFound = new java.util.HashMap<>();
@@ -276,7 +278,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 return user;
             }
         } catch (Exception e) {
-            System.err.println("Error in " + getClass().getSimpleName() + ".getUserByUsername: " + e.getMessage());
+            log.error("Error in " + getClass().getSimpleName() + ".getUserByUsername: " + e.getMessage());
         }
 
         return null;

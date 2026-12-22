@@ -3,6 +3,9 @@ package com.motorph.payroll.model.auth;
 /**
  * Represents a logged-in system user with a role and account status.
  */
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = "CT_CONSTRUCTOR_THROW",
+    justification = "Constructor validation is intentional; finalizer-attack scenario does not apply.")
 public class User {
     private String employeeId;
     private String username;

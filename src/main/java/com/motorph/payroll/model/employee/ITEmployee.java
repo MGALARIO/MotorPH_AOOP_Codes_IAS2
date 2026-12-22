@@ -13,6 +13,9 @@ import java.time.LocalDate;
  *  - Overloading: two constructors (minimal and full)
  *  - Polymorphism: can be stored as Employee, RankAndFile, or ITEmployee reference
  */
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = "CT_CONSTRUCTOR_THROW",
+    justification = "Constructor validation is intentional; finalizer-attack scenario does not apply.")
 public class ITEmployee extends RankAndFile {
 
     private int    accessLevel;   // 1 = read-only, 2 = standard, 3 = admin

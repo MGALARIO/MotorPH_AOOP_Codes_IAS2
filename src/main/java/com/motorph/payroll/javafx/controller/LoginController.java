@@ -13,6 +13,8 @@ import javafx.stage.Stage;
  * Handles login logic and coordinates between view and service layers
  */
 public class LoginController {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(LoginController.class);
+
     
     private AuthenticationService authService;
     
@@ -117,7 +119,7 @@ public class LoginController {
                     try {
                         UnifiedApplication.getInstance().showDashboardScene(authenticatedUser);
                     } catch (Exception e) {
-                        System.err.println("Failed to open dashboard: " + e.getMessage());
+                        log.error("Failed to open dashboard: " + e.getMessage());
                         Alert errorAlert = new Alert(Alert.AlertType.ERROR);
                         errorAlert.setTitle("Dashboard Error");
                         errorAlert.setHeaderText("Failed to load dashboard");
@@ -157,7 +159,7 @@ public class LoginController {
             }
 
         } catch (Exception e) {
-            System.err.println("Login error: " + e.getMessage());
+            log.error("Login error: " + e.getMessage());
             Alert errorAlert = new Alert(Alert.AlertType.ERROR);
             errorAlert.setTitle("Login Error");
             errorAlert.setHeaderText("Authentication Error");

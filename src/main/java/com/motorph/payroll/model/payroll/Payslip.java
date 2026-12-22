@@ -5,6 +5,9 @@ import java.time.LocalDate;
 /**
  * Enhanced Payslip model with validation and business methods
  */
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+    value = "CT_CONSTRUCTOR_THROW",
+    justification = "Constructor validation is intentional; finalizer-attack scenario does not apply.")
 public class Payslip {
     private String payslipNo;
     private String employeeId;

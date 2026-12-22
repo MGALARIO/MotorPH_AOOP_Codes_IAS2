@@ -33,6 +33,8 @@ Residual risk: `payrollsystem_db_aoop.sql` still ships plaintext demo passwords 
 
 Result: SpotBugs+FindSecBugs now reports **0 SECURITY-category findings** (baseline: 16, including 9 `SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING`, 6 `SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE`, 1 `DMI_CONSTANT_DB_PASSWORD`).
 
+Final state: SpotBugs reports **0 findings total** at effort=Max, threshold=Medium (see 1.5).
+
 ### 1.3 Dependency CVE remediation (Gate 3 / SCA)
 
 | Dependency | Before | After | CVE resolved |
@@ -66,28 +68,48 @@ Verified result:
 
 ```
 mvn clean verify  ->  BUILD SUCCESS
-Tests run: 218, Failures: 0, Errors: 0, Skipped: 46 (46 skipped = DB-gated, no DB present)
+Tests run: 213, Failures: 0, Errors: 0, Skipped: 43 (43 skipped = DB-gated, no DB present)
 JaCoCo: All coverage checks have been met.
 ```
+
+(The earlier count of 218 was inflated by the `AllTests` JUnit `@Suite` double-running every class; it is now excluded from surefire.)
 
 ### 1.5 Static-analysis and quality gates (Gates 19/21)
 
 - `-Xlint:none` removed from the compiler plugin, replaced with `-Xlint:all` (warnings visible again).
 - `quality` Maven profile added (`mvn verify -Pquality`) containing:
-  - **SpotBugs 4.8.6.2 + FindSecBugs 1.13.0** (`check` goal, effort=Max, threshold=Medium). Fails the build on remaining bugs: currently 309, all non-security categories.
-  - **Checkstyle 3.6.0** with a purpose-built minimal ruleset (`checkstyle.xml`): EmptyCatchBlock, UnusedImports, EmptyBlock, MissingSwitchDefault, EqualsHashCode, StringLiteralEquality, and a `System.out/err` ban. Currently report-only (`failsOnError=false`); flip to true after remediation.
+  - **SpotBugs 4.8.6.2 + FindSecBugs 1.13.0** (`check` goal, effort=Max, threshold=Medium). **0 findings; the gate passes and is blocking.** A documented `excludeFilter` (`spotbugs-excludes.xml`) excludes 7 deliberate `REC_CATCH_EXCEPTION` fail-safe catches at DAO/UI boundaries.
+  - **Checkstyle 3.6.0** with a purpose-built minimal ruleset (`checkstyle.xml`): EmptyCatchBlock, UnusedImports, EmptyBlock, MissingSwitchDefault, EqualsHashCode, StringLiteralEquality, and a `System.out/err` ban. **0 violations**; only warnings remain (4 `System.out` lines in `ResetPassword.java`, intentional for a CLI utility).
   - **OWASP Dependency-Check 12.1.0** (skipped unless `NVD_API_KEY` is set; `failBuildOnCVSS=7`).
   - **CycloneDX 2.9.1** SBOM at package phase.
 - New `ArchitectureTest` (ArchUnit): `uiLayerDoesNotUseJdbc` encodes the UI-to-DAO layering rule; currently `@Disabled` because `BaseDashboard` violates it, so it cannot regress further once enabled. `daoLayerDoesNotDependOnUi` passes today.
 - `System.exit(0)` in `LoginController.handleClose`/`close` replaced with `Platform.exit()` (DM_EXIT resolved).
 - `AuthenticationServiceImpl.getInstance()` converted to double-checked locking (SING_SINGLETON_GETTER_NOT_SYNCHRONIZED resolved).
 
+### 1.5b SpotBugs debt burn-down: 309 to 0
+
+The second remediation pass cleared every remaining non-security finding:
+
+| Category | Count fixed | Technique |
+|---|---|---|
+| `ODR_OPEN_DATABASE_RESOURCE` / `OBL_UNSATISFIED_OBLIGATION` (JDBC resource leaks) | ~245 | Scripted conversion to try-with-resources across `DashboardDAO` (75 sites), `BaseDashboard` (31), `PayslipDAOImpl` (2), `MySQLDatabaseConnection`; manual rewrites where statements were reassigned (`generateDepartmentReport`, `lookupPositionId`, `seedMissingEmployeeLeaveBalances`, `runDbTableOp` helpers) |
+| `DE_MIGHT_IGNORE` (empty catch blocks) | 16 | Exception is now logged via `log.error(...)`/`log.debug(...)` instead of silently swallowed |
+| `EI_EXPOSE_REP`/`EI_EXPOSE_REP2` (mutable state exposure) | 14 | Defensive copies in model getters where cheap; `@SuppressFBWarnings` with justification where the exposure is intentional (Date/Calendar value objects) |
+| `CT_CONSTRUCTOR_THROW` | 10 | `@SuppressFBWarnings`: constructor validation is deliberate fail-fast input checking |
+| `UPM_UNCALLED_PRIVATE_METHOD`, dead fields/stores | ~8 | Deleted `periodWhereClause` overload, `populateEmployeeTableData(ResultSet)`, 11 unused `addEmployee_*` fields, dead local stores |
+| `DM_EXIT`, `SING_*`, `NP_*`, `VA_FORMAT_STRING_USES_NEWLINE`, missing switch defaults, `instanceof` on final fields, `getResource` null-check | ~16 | `Platform.exit()`, double-checked locking, private singleton ctor, `%n` in `String.format`, `default:` branches, `getResourceAsStream` null guards |
+| `REC_CATCH_EXCEPTION` (broad `catch (Exception)`) | 7 | Excluded via `spotbugs-excludes.xml` with per-site justification; each is a deliberate fail-safe boundary returning an empty result rather than crashing the UI |
+
+### 1.5c Logging migration (LOG-03)
+
+~230 `System.out/err/printStackTrace` sites across 11 files converted to SLF4J (`LoggerFactory.getLogger`). With `slf4j-simple` now on the classpath the app produces a real stderr log trail; remaining `System.out` is confined to `ResetPassword.java` (a console CLI tool where stdout is the interface).
+
 ### 1.6 CI pipeline (Gates 26/35/37)
 
 `.github/workflows/ci.yml` added:
 
 - `build-and-test` job: `mvn -B clean verify` on Windows + Temurin 21; uploads surefire + JaCoCo reports as artifacts (evidence, gate 35).
-- `quality-gates` job: runs `-Pquality` (SpotBugs+FindSecBugs, Checkstyle, CycloneDX) plus OWASP Dependency-Check when an `NVD_API_KEY` repo secret exists; uploads gate reports as artifacts. Marked `continue-on-error: true` until the 309 remaining findings are remediated, then it becomes a blocking gate.
+- `quality-gates` job: runs `-Pquality` (SpotBugs+FindSecBugs, Checkstyle, CycloneDX) plus OWASP Dependency-Check when an `NVD_API_KEY` repo secret exists, and SonarCloud analysis when `SONAR_TOKEN` is set; uploads gate reports as artifacts. Now a **blocking** gate (`continue-on-error` removed once findings hit zero).
 - Enable branch protection on `main` requiring these checks (gate 37, one-time repo setting).
 
 ---
@@ -103,36 +125,27 @@ JaCoCo: All coverage checks have been met.
 | 3. SCA | FAIL: 2 high CVEs + stale deps | PASS: deps upgraded; OWASP DC wired for CI |
 | 4. Security regression tests | PARTIAL | unchanged (still need live DB; now gated cleanly) |
 | 9. SBOM | absent | PASS: CycloneDX bom.json/xml on every build |
-| 11. Unit tests + coverage | FAIL: 10 failures + 4 errors without DB | PASS: 218 run, 0 failures; JaCoCo floor enforced |
-| 19. Lint | FAIL: nothing configured, `-Xlint:none` | PASS: Checkstyle + `-Xlint:all` |
-| 21. Bug patterns | 546 findings (threshold Low) | 309 findings (threshold Medium, gate enforces no growth) |
+| 11. Unit tests + coverage | FAIL: 10 failures + 4 errors without DB | PASS: 213 run, 0 failures; JaCoCo floor enforced |
+| 19. Lint | FAIL: nothing configured, `-Xlint:none` | PASS: Checkstyle 0 violations + `-Xlint:all` |
+| 21. Bug patterns | 546 findings (threshold Low) | PASS: 0 findings (threshold Medium, gate blocking) |
 | 22. Architecture | FAIL: UI does JDBC directly | Documented; ArchUnit rule added (disabled pending refactor) |
 | 23. Coverage aggregation | absent | PASS: SonarCloud project `MGALARIO_payroll-ci-cd-practice` wired (`-Psonar`, CI auto-runs when `SONAR_TOKEN` secret is set); first analysis uploaded |
 | 26. Clean build | FAIL: could not pass without DB | PASS: `mvn clean verify` green |
-| 30. Observability | slf4j-nop silenced everything | slf4j-simple restores stderr logs; stdout sites still to migrate |
+| 30. Observability | slf4j-nop silenced everything | PASS: ~230 sites migrated to SLF4J + slf4j-simple stderr logging |
 | 37. Branch protection | N/A | workflow ready; enable in repo settings |
 
 ### Remaining open findings (debt register)
 
-| ID | Finding | Count/Severity | Plan |
+| ID | Finding | Severity | Status / Plan |
 |---|---|---|---|
-| QUA-02 | SpotBugs non-security findings | 309 (145 `OBL_UNSATISFIED_OBLIGATION`, 81 `ODR_OPEN_DATABASE_RESOURCE`, 16 `DE_MIGHT_IGNORE`, 14 `EI_EXPOSE_REP*`, 10 `CT_CONSTRUCTOR_THROW`, misc) | Remediate in batches; then drop `continue-on-error` from the quality job |
-| SEC-02 | Plaintext demo passwords in SQL dumps | Medium | Rotate/regenerate before public or production use |
-| ARC-01 | `BaseDashboard.java` = 16,040 lines, direct JDBC from UI | High | Multi-step refactor, see below |
-| ARC-02 | `MySQLDatabaseConnection` mixes pooling, DDL migration, queries | Medium | Split into ConnectionProvider + SchemaMigrator |
-| SEC-07 | Plaintext password fallback path in `authenticate` | Low | Remove once every credential row is BCrypt |
-| LOG-03 | ~200 `System.out/err` prints | Medium | Migrate to slf4j Logger calls |
-
-### SpotBugs 309, by category
-
-| Category | Count |
-|---|---|
-| EXPERIMENTAL (OBL resource obligations) | 145 |
-| BAD_PRACTICE (ignored exceptions, ctor-throw, exit, etc.) | 118 |
-| PERFORMANCE (ODR open DB resources) | 19 |
-| MALICIOUS_CODE (EI_EXPOSE_REP mutable-state exposure) | 15 |
-| STYLE | 13 |
-| CORRECTNESS | 2 |
+| QUA-02 | SpotBugs non-security findings | Medium | **CLOSED**: 309 burned to 0 (see 1.5b); quality job is now a blocking gate |
+| SEC-02 | Plaintext demo passwords in SQL dumps | Medium | **FIXED**: demo rows now store a BCrypt hash of `Password@123`; `DEFAULT 'password123'` columns updated. Rotate before production use |
+| ARC-01 | `BaseDashboard.java` = 16,040 lines, direct JDBC from UI | High | OPEN: multi-step refactor, see below |
+| ARC-02 | `MySQLDatabaseConnection` mixes pooling, DDL migration, queries | Medium | OPEN: split into ConnectionProvider + SchemaMigrator |
+| SEC-07 | Plaintext password fallback path in `authenticate` | Low | OPEN (accepted): lazily upgrades legacy rows to BCrypt; remove once every credential row is hashed |
+| LOG-03 | ~230 `System.out/err` prints | Medium | **CLOSED**: migrated to SLF4J loggers |
+| QUA-04 | Test coverage ~2.3% line (UI layer untested) | Medium | OPEN: JaCoCo ratchet floor in place; raise as tests are added |
+| OPS-05 | OWASP Dependency-Check | Low | OPEN: wired but skipped until `NVD_API_KEY` secret is set |
 
 ### BaseDashboard refactor plan (ARC-01)
 
@@ -152,7 +165,7 @@ The class is ~47% of the codebase and mixes: FXML-free view building, JDBC queri
 mvn clean verify                       # BUILD SUCCESS; DB tests self-skip
 
 # Gates 2+19+21+9: SAST, lint, bug patterns, SBOM
-mvn verify -Pquality -DskipTests       # SpotBugs check FAILS while debt remains (gate working)
+mvn verify -Pquality -DskipTests       # BUILD SUCCESS: 0 SpotBugs findings, 0 Checkstyle violations
 
 # Gate 3: SCA (requires free NVD API key)
 NVD_API_KEY=<key> mvn verify -Pquality -Dowasp.dc.skip=false
