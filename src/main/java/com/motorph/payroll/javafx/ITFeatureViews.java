@@ -33,6 +33,8 @@ import javafx.application.Platform;
  */
 class ITFeatureViews {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ITFeatureViews.class);
+
     private final BaseDashboard d;
 
     ITFeatureViews(BaseDashboard d) {
