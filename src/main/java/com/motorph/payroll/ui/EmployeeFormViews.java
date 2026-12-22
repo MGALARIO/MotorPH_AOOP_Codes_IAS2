@@ -48,7 +48,7 @@ class EmployeeFormViews {
         
         ScrollPane scrollPane = new ScrollPane();
         scrollPane.setFitToWidth(true);
-        scrollPane.setStyle("-fx-background: #f8f9fa;");
+        scrollPane.setStyle("-fx-background-color: #f8f9fa;");
         
         VBox layout = new VBox(20);
         layout.setPadding(new Insets(25));
@@ -565,7 +565,7 @@ class EmployeeFormViews {
         
         ScrollPane scrollPane = new ScrollPane();
         scrollPane.setFitToWidth(true);
-        scrollPane.setStyle("-fx-background: #f8f9fa;");
+        scrollPane.setStyle("-fx-background-color: #f8f9fa;");
         
         VBox layout = new VBox(20);
         layout.setPadding(new Insets(25));
@@ -1139,7 +1139,7 @@ class EmployeeFormViews {
         scrollPane.setFitToHeight(true);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        scrollPane.setStyle("-fx-background: #f6f8fa;");
+        scrollPane.setStyle("-fx-background-color: #f6f8fa;");
 
         VBox mainContainer = new VBox(16);
         mainContainer.setPadding(new Insets(24));

@@ -22,7 +22,7 @@
     </HBox>
     
     <!-- Main Content -->
-    <ScrollPane fitToWidth="true" fitToHeight="true" style="-fx-background: transparent;">
+    <ScrollPane fitToWidth="true" fitToHeight="true" style="-fx-background-color: transparent;">
         <VBox style="-fx-padding: 20; -fx-spacing: 20;">
             
             <!-- Document Categories -->

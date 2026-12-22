@@ -90,7 +90,7 @@ public class EmployeeProfileController implements Initializable {
         profileScrollPane.setContent(profileContainer);
         profileScrollPane.setFitToWidth(true);
         profileScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        profileScrollPane.setStyle("-fx-background: #f6f8fa; -fx-border-color: transparent;");
+        profileScrollPane.setStyle("-fx-background-color: #f6f8fa; -fx-border-color: transparent;");
     }
     
     private VBox createMainContentSection() {

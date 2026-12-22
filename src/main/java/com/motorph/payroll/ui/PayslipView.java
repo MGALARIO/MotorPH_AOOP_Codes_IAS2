@@ -65,7 +65,7 @@ public class PayslipView {
         HBox controlsSection = createControlsSection();
         ScrollPane scrollPane = new ScrollPane();
         scrollPane.setFitToWidth(true);
-        scrollPane.setStyle("-fx-background: transparent; -fx-border-color: transparent;");
+        scrollPane.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;");
         scrollPane.setContent(payslipDisplay);
         
         VBox.setVgrow(scrollPane, Priority.ALWAYS);

@@ -244,7 +244,7 @@ public abstract class BaseDashboard {
         
         // Create content area - scrollable for large content
         ScrollPane scrollPane = new ScrollPane();
-        scrollPane.setStyle("-fx-background: #f5f7fa; -fx-border-color: transparent;");
+        scrollPane.setStyle("-fx-background-color: #f5f7fa; -fx-border-color: transparent;");
         scrollPane.setFitToWidth(true);
         scrollPane.setFitToHeight(true);
         

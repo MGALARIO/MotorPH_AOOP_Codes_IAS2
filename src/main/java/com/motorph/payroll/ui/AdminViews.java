@@ -183,7 +183,7 @@ class AdminViews {
         outerScroll.setFitToWidth(true);
         outerScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         outerScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        outerScroll.setStyle("-fx-background-color:#f8fafc; -fx-background:#f8fafc;");
+        outerScroll.setStyle("-fx-background-color:#f8fafc; -fx-background-color:#f8fafc;");
         outerScroll.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         VBox wrapper = new VBox(outerScroll);
@@ -315,7 +315,7 @@ class AdminViews {
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        scroll.setStyle("-fx-background:transparent; -fx-background-color:transparent;");
+        scroll.setStyle("-fx-background-color:transparent;");
         scroll.setMinHeight(200);
         scroll.setMaxHeight(Double.MAX_VALUE);
         VBox.setVgrow(scroll, Priority.ALWAYS);

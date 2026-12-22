@@ -114,7 +114,7 @@ class ProfileViews {
 
         ScrollPane scrollPane = new ScrollPane(profileCard);
         scrollPane.setFitToWidth(true);
-        scrollPane.setStyle("-fx-background: #f8fafc; -fx-background-color: #f8fafc;");
+        scrollPane.setStyle("-fx-background-color: #f8fafc; -fx-background-color: #f8fafc;");
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
