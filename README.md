@@ -230,6 +230,8 @@ ui  ->  service  ->  dao  ->  database  ->  MySQL
          model (shared domain types)
 ```
 
+![MotorPH architecture: UI to MySQL in four tiers](docs/diagrams/motorph-architecture.png)
+
 | Layer | Package | Responsibility |
 |-------|---------|----------------|
 | Presentation | `ui` | JavaFX views and controllers. `BaseDashboard` is the shared shell (navigation, helpers, delegates); 13 package-private `*Views` classes build per-feature screens; `ui.dashboard` holds the role-specific dashboards (`EmployeeDashboard`, `AdminDashboard`, ...) |
