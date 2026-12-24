@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MotorPH Payroll · UML class diagram</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1240px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 0.4rem;
+    }
+    .lede { font-size: 0.86rem; color: var(--color-muted); max-width: 720px; margin-bottom: 1.5rem; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 980px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+    .note { font-family: var(--font-mono); font-size: 0.68rem; color: var(--color-muted); margin-top: 1rem; line-height: 1.6; }
+    .note b { color: var(--color-ink); }
+    .oop { margin-top: 1.75rem; border: 1px solid rgba(245,245,245,0.12); border-radius: 8px; padding: 1.25rem 1.5rem; }
+    .oop h2 { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 400; color: var(--color-ink); margin-bottom: 0.9rem; }
+    .oop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.9rem 2rem; }
+    .oop-item { font-size: 0.78rem; color: var(--color-muted); line-height: 1.6; }
+    .oop-item b { display: block; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-accent); margin-bottom: 0.2rem; }
+    .oop-item code { font-family: var(--font-mono); font-size: 0.72rem; color: var(--color-ink); }
+    .oop-seam { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid rgba(245,245,245,0.10); font-size: 0.74rem; color: var(--color-muted); line-height: 1.6; }
+    .oop-seam b { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-muted); display: block; margin-bottom: 0.25rem; }
+    .oop-seam code { font-family: var(--font-mono); font-size: 0.72rem; color: var(--color-ink); }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">UML class · MotorPH Payroll · d5397b9</p>
+    <h1>The employee hierarchy: one abstract base, seven classes</h1>
+    <p class="lede">Three-level inheritance chain from <code>model/employee</code>: an abstract <b>Employee</b> owns identity and contract fields; <b>Manager</b> and <b>RankAndFile</b> specialize it; four department classes specialize RankAndFile further.</p>
+
+    <div class="diagram-container">
+    <svg viewBox="0 0 980 704" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="motorph-uml-title motorph-uml-desc">
+      <title id="motorph-uml-title">MotorPH employee class hierarchy</title>
+      <desc id="motorph-uml-desc">UML class diagram: abstract Employee with attributes and abstract operations; Manager and RankAndFile inherit; HREmployee, FinanceEmployee, ITEmployee, and PayrollEmployee inherit from RankAndFile.</desc>
+      <defs>
+        <marker id="uml-triangle" markerWidth="16" markerHeight="12" refX="15" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+          <polygon points="0 0, 16 6, 0 12" fill="#2d3142" stroke="#f5f5f5" stroke-width="1"/>
+        </marker>
+        <marker id="uml-triangle-accent" markerWidth="16" markerHeight="12" refX="15" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+          <polygon points="0 0, 16 6, 0 12" fill="#2d3142" stroke="#f08a59" stroke-width="1"/>
+        </marker>
+        <marker id="uml-diamond-filled" markerWidth="18" markerHeight="10" refX="0" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+          <polygon points="0 5, 9 0, 18 5, 9 10" fill="#f5f5f5"/>
+        </marker>
+        <marker id="uml-diamond-hollow" markerWidth="18" markerHeight="10" refX="0" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+          <polygon points="0 5, 9 0, 18 5, 9 10" fill="#2d3142" stroke="#f5f5f5" stroke-width="1"/>
+        </marker>
+        <marker id="uml-open" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M0,0 L9,4 L0,8" fill="none" stroke="#bfc0c0" stroke-width="1"/>
+        </marker>
+      </defs>
+
+      <rect width="100%" height="100%" fill="#2d3142"/>
+
+      <!-- Inheritance edges (drawn before boxes); triangles at the parent end -->
+      <!-- Manager -> Employee -->
+      <path d="M 210,344 V 320 Q 210,312 218,312 H 412 Q 420,312 420,304 V 280"
+            fill="none" stroke="#f08a59" stroke-width="1" marker-end="url(#uml-triangle-accent)"/>
+      <!-- RankAndFile -> Employee -->
+      <path d="M 670,344 V 320 Q 670,312 662,312 H 568 Q 560,312 560,304 V 280"
+            fill="none" stroke="#f08a59" stroke-width="1" marker-end="url(#uml-triangle-accent)"/>
+      <!-- HREmployee -> RankAndFile -->
+      <path d="M 190,540 V 530 Q 190,522 198,522 H 552 Q 560,522 560,514 V 488"
+            fill="none" stroke="#bfc0c0" stroke-width="1" marker-end="url(#uml-triangle)"/>
+      <!-- FinanceEmployee -> RankAndFile -->
+      <path d="M 390,540 V 514 Q 390,506 398,506 H 616 Q 624,506 624,498 V 488"
+            fill="none" stroke="#bfc0c0" stroke-width="1" marker-end="url(#uml-triangle)"/>
+      <!-- ITEmployee -> RankAndFile -->
+      <path d="M 590,540 V 522 Q 590,514 598,514 H 680 Q 688,514 688,506 V 488"
+            fill="none" stroke="#bfc0c0" stroke-width="1" marker-end="url(#uml-triangle)"/>
+      <!-- PayrollEmployee -> RankAndFile -->
+      <path d="M 790,540 V 514 Q 790,506 782,506 H 760 Q 752,506 752,498 V 488"
+            fill="none" stroke="#bfc0c0" stroke-width="1" marker-end="url(#uml-triangle)"/>
+
+      <!-- Class: Employee (abstract, focal) -->
+      <rect x="340" y="40" width="300" height="240" rx="6" fill="rgba(240,138,89,0.04)" stroke="#f08a59" stroke-width="1"/>
+      <rect x="340" y="40" width="300" height="40" rx="6" fill="rgba(240,138,89,0.10)"/>
+      <rect x="340" y="72" width="300" height="8" fill="rgba(240,138,89,0.10)"/>
+      <line x1="340" y1="80" x2="640" y2="80" stroke="rgba(240,138,89,0.40)" stroke-width="1"/>
+      <line x1="340" y1="176" x2="640" y2="176" stroke="rgba(240,138,89,0.40)" stroke-width="1"/>
+      <text x="490" y="65" fill="#f5f5f5" font-size="12" font-weight="600" font-style="italic" font-family="'Geist', sans-serif" text-anchor="middle">Employee</text>
+      <text x="356" y="98" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- employeeId: String</text>
+      <text x="356" y="116" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- firstName: String</text>
+      <text x="356" y="134" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- lastName: String</text>
+      <text x="356" y="152" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- baseSalary: double</text>
+      <text x="356" y="170" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- hireDate: LocalDate</text>
+      <text x="356" y="196" fill="#f5f5f5" font-size="9" font-style="italic" font-family="'Geist Mono', monospace">+ calculateBonus(): double</text>
+      <text x="356" y="214" fill="#f5f5f5" font-size="9" font-style="italic" font-family="'Geist Mono', monospace">+ getEmployeeType(): String</text>
+      <text x="356" y="232" fill="#f5f5f5" font-size="9" font-style="italic" font-family="'Geist Mono', monospace">+ getMaxLeaveDays(): double</text>
+      <text x="356" y="250" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">+ getYearsOfService(): int</text>
+      <text x="356" y="268" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">+ isActive(): boolean</text>
+
+      <!-- Class: Manager -->
+      <rect x="100" y="344" width="220" height="144" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <line x1="100" y1="384" x2="320" y2="384" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <line x1="100" y1="444" x2="320" y2="444" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <text x="210" y="368" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Manager</text>
+      <text x="116" y="404" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- managementAllowance: double</text>
+      <text x="116" y="422" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- teamSize: int</text>
+      <text x="116" y="440" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- managementLevel: String</text>
+      <text x="116" y="464" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">+ getTotalCompensation(): double</text>
+      <text x="116" y="482" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">+ isExecutiveLevel(): boolean</text>
+
+      <!-- Class: RankAndFile -->
+      <rect x="540" y="344" width="260" height="144" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <line x1="540" y1="384" x2="800" y2="384" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <line x1="540" y1="444" x2="800" y2="444" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <text x="670" y="368" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">RankAndFile</text>
+      <text x="556" y="404" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- department: Department</text>
+      <text x="556" y="422" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- role: EmployeeLevel</text>
+      <text x="556" y="440" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- overtimeRate: double</text>
+      <text x="556" y="464" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">+ canApproveLeave(): boolean</text>
+      <text x="556" y="482" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">+ calculateBonus(): double</text>
+
+      <!-- Class: HREmployee -->
+      <rect x="100" y="540" width="180" height="72" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <line x1="100" y1="572" x2="280" y2="572" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <line x1="100" y1="592" x2="280" y2="592" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <text x="190" y="560" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">HREmployee</text>
+      <text x="112" y="586" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- canRecruit: boolean</text>
+      <text x="112" y="606" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">+ getDepartmentCapabilities()</text>
+
+      <!-- Class: FinanceEmployee -->
+      <rect x="300" y="540" width="180" height="72" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <line x1="300" y1="572" x2="480" y2="572" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <line x1="300" y1="592" x2="480" y2="592" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <text x="390" y="560" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">FinanceEmployee</text>
+      <text x="312" y="586" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- approvalLimit: double</text>
+      <text x="312" y="606" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">+ canApproveExpenses(amt)</text>
+
+      <!-- Class: ITEmployee -->
+      <rect x="500" y="540" width="180" height="72" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <line x1="500" y1="572" x2="680" y2="572" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <line x1="500" y1="592" x2="680" y2="592" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <text x="590" y="560" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">ITEmployee</text>
+      <text x="512" y="586" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- accessLevel: int</text>
+      <text x="512" y="606" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">+ getDepartmentCapabilities()</text>
+
+      <!-- Class: PayrollEmployee -->
+      <rect x="700" y="540" width="180" height="72" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <line x1="700" y1="572" x2="880" y2="572" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <line x1="700" y1="592" x2="880" y2="592" stroke="rgba(245,245,245,0.22)" stroke-width="1"/>
+      <text x="790" y="560" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">PayrollEmployee</text>
+      <text x="712" y="586" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">- canRunFinalPay: boolean</text>
+      <text x="712" y="606" fill="#f5f5f5" font-size="9" font-family="'Geist Mono', monospace">+ getDepartmentCapabilities()</text>
+
+      <!-- Legend: relationship vocabulary (all six, per type contract) -->
+      <line x1="40" y1="648" x2="940" y2="648" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+      <text x="40" y="664" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND · RELATIONSHIPS</text>
+
+      <line x1="40" y1="680" x2="68" y2="680" stroke="#f5f5f5" stroke-width="1" marker-end="url(#uml-triangle)"/>
+      <text x="76" y="684" fill="#bfc0c0" font-size="8.5" font-family="'Geist', sans-serif">Inheritance</text>
+
+      <line x1="188" y1="680" x2="216" y2="680" stroke="#f5f5f5" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#uml-triangle)"/>
+      <text x="224" y="684" fill="#bfc0c0" font-size="8.5" font-family="'Geist', sans-serif">Realization</text>
+
+      <line x1="336" y1="680" x2="364" y2="680" stroke="#f5f5f5" stroke-width="1" marker-start="url(#uml-diamond-filled)"/>
+      <text x="372" y="684" fill="#bfc0c0" font-size="8.5" font-family="'Geist', sans-serif">Composition · owns</text>
+
+      <line x1="484" y1="680" x2="512" y2="680" stroke="#f5f5f5" stroke-width="1" marker-start="url(#uml-diamond-hollow)"/>
+      <text x="520" y="684" fill="#bfc0c0" font-size="8.5" font-family="'Geist', sans-serif">Aggregation · has</text>
+
+      <line x1="632" y1="680" x2="660" y2="680" stroke="#bfc0c0" stroke-width="1" marker-end="url(#uml-open)"/>
+      <text x="668" y="684" fill="#bfc0c0" font-size="8.5" font-family="'Geist', sans-serif">Association</text>
+
+      <line x1="780" y1="680" x2="808" y2="680" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#uml-open)"/>
+      <text x="816" y="684" fill="#bfc0c0" font-size="8.5" font-family="'Geist', sans-serif">Dependency · uses</text>
+    </svg>
+    </div>
+    <p class="note"><b>Read at d5397b9.</b> Only inheritance edges are drawn; all six relationship types are shown in the legend per the UML class contract. Attributes trimmed to the fields that distinguish each class (Employee also carries civil-status and SSS / PhilHealth / Pag-IBIG / TIN fields). Abstract members set in italic, matching the source: <b>Employee</b> declares <b>calculateBonus</b>, <b>getEmployeeType</b>, <b>getMaxLeaveDays</b> abstract.</p>
+
+    <section class="oop">
+      <h2>How the four pillars show up here</h2>
+      <div class="oop-grid">
+        <div class="oop-item"><b>Abstraction</b><code>Employee</code> is <code>abstract</code> because "a generic employee" should never exist as an object. Its italic members are the contract: every concrete class must answer <code>calculateBonus()</code>, <code>getEmployeeType()</code>, <code>getMaxLeaveDays()</code> for itself.</div>
+        <div class="oop-item"><b>Inheritance</b>The hollow-triangle edges are real is-a relationships: an <code>HREmployee</code> <em>is</em> a <code>RankAndFile</code> employee <em>is</em> an <code>Employee</code>. Children inherit all parent members, then specialize: <code>Manager</code> adds <code>teamSize</code> and an allowance; the four department classes add role-specific fields like <code>approvalLimit</code> and <code>accessLevel</code>.</div>
+        <div class="oop-item"><b>Polymorphism</b><code>Employee e = new HREmployee(...)</code> compiles, and <code>e.calculateBonus()</code> picks the HR version at runtime. Code written against the base type works for every leaf without knowing which one it holds.</div>
+        <div class="oop-item"><b>Encapsulation</b>The <code>-</code> markers are private state reachable only through <code>+</code> public operations. Enum types (<code>Department</code>, <code>EmployeeLevel</code>) replace magic strings.</div>
+      </div>
+      <div class="oop-seam"><b>What the diagram cannot show</b>The weak spots live between objects, not inside them: services still <code>new</code> concrete DAO implementations internally (<code>new UserCredentialDAOImpl(...)</code>) instead of receiving them, and <code>Employee</code>'s setters are public "for DAO, UI". Those are integration seams: wiring choices you fix by moving construction sites, not pillar misunderstandings. The classes themselves stay unchanged.</div>
+    </section>
+  </div>
+</body>
+</html>
